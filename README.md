@@ -179,7 +179,7 @@ The 5.1 script runs in Colab only, because it mounts Google Drive.
 - **Routing among similar tasks** is what remains without task identity: on 13 text tasks, Rotten Tomatoes, SST-2 and Subjectivity are routed to their own task only 11–60% of the time; on CIFAR-100, visually similar classes cap the last task at about 78.6.
 - **Capacity:** units of stored tasks are never released by gov_mask. On the 30-task stream it holds 576–864 of 4,864 units per layer at the end; longer streams will need smaller budgets or shared units.
 - **Boundary detection:** in one seed of Section 6.6, a boundary found one batch late let the next task (Amazon, after Yelp) pass as a returning task, and it was never learned (33.5 on that task). A label rule that counts only the classes holding most of a segment's batches would block this; it is not tested here.
-- **Section 5.2 baselines:** the first table of Section 5.2 (bp, cbp, gov_utility, cbp_gov, frozen backbone) reports means from the run log; their per-seed results were not saved.
+- **Section 5.2 baselines:** the first table of Section 5.2 (bp, cbp, gov_utility, cbp_gov, frozen backbone) reports means from the run log; their per-seed results were not saved. PackNet, CLNP and replay in the second table have means, SDs and paired tests from the run log, but their per-seed results were not saved either. gov_mask's are in `results_text_taskid.json`.
 
 ## Dedication
 
