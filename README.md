@@ -12,7 +12,7 @@ Sovereign Machine Laboratory (SOMALA), Montreal, Canada · [sovereign-machine-la
 
 **gov_mask** gives each task a small set of units, chosen by a continual-backpropagation utility signal (after Dohare et al., 2024). It trains them with a task head and then freezes them. With task identity, forgetting is exactly 0.00 in every seed, so catastrophic forgetting is solved; PackNet and CLNP reach 0.00 too. **gov_mask_tf5** removes the task identity. Each task keeps only summary statistics of its own training data: class means, k-means prototypes and a Ledoit–Wolf covariance, all computed on frozen features. A routing rule chosen on validation sends each input to the most familiar task. It eliminates catastrophic forgetting without task identity: the remaining FGT of 6–8 comes from routing alone, and with task identity the same models forget nothing.
 
-## Main results (test, mean ± sample SD over 5 seeds)
+## Main results (test, mean ± sample SD over 5 seeds unless stated)
 
 **With task identity**
 
@@ -34,6 +34,17 @@ Sovereign Machine Laboratory (SOMALA), Montreal, Canada · [sovereign-machine-la
 
 On both text benchmarks, gov_mask_tf5 is the only tested method certified. On Split CIFAR-100 it has the highest ACC of all tested methods, but its last-task accuracy falls short of certification.
 
+**Long stream: 30 binary text tasks (Section 6.6, 3 seeds: 123–125)**
+
+| Method | ACC with task ID | FGT with task ID | ACC / FGT without task ID | Units per layer |
+|---|---|---|---|---|
+| bp (fine-tuning) | 91.78 ± 0.55 | 3.04 ± 0.38 | — | — |
+| CBP (Dohare et al., 2024) | 92.24 ± 0.55 | 2.13 ± 0.34 | — | — |
+| gov_mask (boundaries given) | 90.64 ± 0.39 | 0.00 | 70.09 ± 1.54 / 2.60 ± 0.53 | 704 |
+| full (boundaries detected) | 89.20 ± 1.09 | 0.02 ± 0.01 | 68.75 ± 2.69 / 2.51 ± 0.89 | 209 |
+
+`full` detects task boundaries from frozen features alone: 28, 28 and 29 of 29 boundaries, with no false alarms. The one boundary it misses is Subjectivity followed by Rotten Tomatoes or SST-2, which share the same movie-review source.
+
 **TOPO-2026 certification:** a seed is certified when last-task accuracy ≥ 85 AND FGT ≤ 10. The method must still learn and must keep what it learned.
 
 ## Scripts
@@ -49,7 +60,7 @@ There is one script per benchmark. Each script trains every method of its sectio
 | 6.3 | `study6-cifar100.py` | Split CIFAR-100, task-free | Gemma-4-E4B vision tower | bp, EWC, SI, replay, HOPE-like (CMS), FeCAM, gov_mask_tf5 |
 | 6.5 | `study10-Topo-agnews2-sutton.py` | AG News, 2 tasks, the Sutton study | Qwen2.5-0.5B | oracle, stream, stream_release, full |
 | 6.6 | `study11-Topo-text-longstream.py` | 30-task text stream, boundaries detected | Qwen2.5-0.5B | bp, CBP, gov_mask, full |
-| — | `test_gov_mask_stl_hf.py` | Test loader, STL-10 gov_mask model | Gemma-4-E4B | — |
+| — | `test_gov_mask_stl_hf_general.py` | Test of the STL-10 gov_mask model from the Hub, on real images | Gemma-4-E4B (4-bit) | — |
 
 The HOPE-like baseline is a Continuum Memory System after Behrouz et al. (2025). It is not the full HOPE architecture, which has no official code.
 
@@ -60,7 +71,21 @@ The HOPE-like baseline is a Continuum Memory System after Behrouz et al. (2025).
 | [TOPO2026-gov_mask_tf5-taskfree-Qwen2.5-0.5B-13tasks](https://huggingface.co/frankmorales2020/TOPO2026-gov_mask_tf5-taskfree-Qwen2.5-0.5B-13tasks) | Text, 13 tasks, without task identity (seed 123) |
 | [TOPO2026-gov_mask-STL10-13tasks](https://huggingface.co/frankmorales2020/TOPO2026-gov_mask-STL10-13tasks) | STL-10, 13 tasks, with task identity (seed 124, chosen on validation) |
 
-Each model has its own loader and model card. The STL-10 test loader (`test_gov_mask_stl_hf.py`) rebuilds the test data from the public datasets with the same seeded sampling as training, and compares per-task accuracy with the model card.
+**Use the task-free text model** (no task ID; it picks the task and the label):
+
+```python
+from huggingface_hub import hf_hub_download
+import sys, os
+path = hf_hub_download("frankmorales2020/TOPO2026-gov_mask_tf5-taskfree-Qwen2.5-0.5B-13tasks", "load_gov_mask_tf5.py")
+sys.path.insert(0, os.path.dirname(path))
+from load_gov_mask_tf5 import GovMaskTF5
+m = GovMaskTF5.from_dir("frankmorales2020/TOPO2026-gov_mask_tf5-taskfree-Qwen2.5-0.5B-13tasks")   # downloads the base model too
+print(m.predict(["Stocks rallied after the earnings report.", "What a wonderful film!"]))
+```
+
+Each prediction gives the chosen task, its name, the label and the label name.
+
+Each model has its own loader and model card. The STL-10 test (`test_gov_mask_stl_hf_general.py`) needs no Drive and no cached features: it downloads the model and the STL-10 test images, computes the Gemma features, and compares per-task balanced accuracy with the model card (`FULL = True`: all 8,000 test images, which should match the card; `FULL = False`: a quick sample). It runs on a CUDA GPU with about 10 GB, in a fresh session (Unsloth must be imported before `transformers`). Use this test rather than the loader's own `extract_features`: with recent Unsloth/`transformers`, the loader on the Hub (v2) gets a tokenizer without image processing and silently computes text-only features. The test carries the corrected feature code (v3), which always passes the image to the feature model (checked on 2,254 test images: mean 98.10% vs 98.39% on the card). The Gemma feature model `frankmorales2020/gemma-4-e4b-unesco-optimized` is gated: request access on its page, and use a token from that account.
 
 ## Running
 
@@ -97,7 +122,7 @@ The 5.1 script runs in Colab only, because it mounts Google Drive.
 
 ## Protocol
 
-- **Seeds:** 123–127 for test runs.
+- **Seeds:** 123–127 for test runs (Section 6.6: 123–125).
 - **Validation:** every hyperparameter (λ for EWC and SI, C for the HOPE-like baseline, unit budgets, routing rule, detection threshold) is chosen on validation under seed offset 999, never on test.
 - **Metrics (test, %):** ACC is the mean final accuracy over all tasks; PLAST is the mean accuracy on each task right after learning it; FGT is the mean, over all tasks but the last, of best earlier accuracy minus final accuracy.
 - **Statistics:** mean ± sample SD (n − 1); paired t-tests over seeds, Holm-corrected per metric.
