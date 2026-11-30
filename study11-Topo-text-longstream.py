@@ -44,7 +44,7 @@ MODEL_NAME = "Qwen/Qwen2.5-0.5B"
 METHODS = ["bp", "cbp", "gov_mask", "full"]
 if os.environ.get("TOPO_METHODS"):
     METHODS = [m.strip() for m in os.environ["TOPO_METHODS"].split(",") if m.strip()]
-SEED, N_RUNS = 123, 3
+SEED, N_RUNS = 123, 5
 N_TASKS = 30
 N_PER_CLASS, N_TEST_PER_CLASS, N_TEST_MIN, VAL_FRACTION = 200, 100, 40, 0.2
 SEG_VAL_FRACTION = 0.2
