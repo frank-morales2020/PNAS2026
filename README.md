@@ -1,6 +1,6 @@
 # Owned Units, Frozen Statistics: Eliminating Catastrophic Forgetting With and Without Task Identity
 
-Code for the TOPO-2026 paper (Paper 2).
+Code and results for the TOPO-2026 paper (Paper 2).
 
 **Frank Morales Aguilera**, BEng, MEng, SMIEEE
 Sovereign Machine Laboratory (SOMALA), Montreal, Canada · [sovereign-machine-lab.ai](https://sovereign-machine-lab.ai/)
@@ -10,15 +10,17 @@ Sovereign Machine Laboratory (SOMALA), Montreal, Canada · [sovereign-machine-la
 
 ## In one paragraph
 
-**gov_mask** gives each task a small set of units, chosen by a continual-backpropagation utility signal (after Dohare et al., 2024). It trains them with a task head and then freezes them. With task identity, forgetting is exactly 0.00 in every seed, so catastrophic forgetting is solved; PackNet and CLNP reach 0.00 too. **gov_mask_tf5** removes the task identity. Each task keeps only summary statistics of its own training data: class means, k-means prototypes and a Ledoit–Wolf covariance, all computed on frozen features. A routing rule chosen on validation sends each input to the most familiar task. It eliminates catastrophic forgetting without task identity: the remaining FGT of 6–8 comes from routing alone, and with task identity the same models forget nothing.
+**gov_mask** gives each task a small set of units, chosen by a continual-backpropagation utility signal (after Dohare et al., 2024). It trains them with a task head and then freezes them. With task identity, forgetting is exactly 0.00 in every seed, so catastrophic forgetting is solved; PackNet and CLNP reach 0.00 too. **gov_mask_tf5** removes the task identity. Each task keeps only summary statistics of its own training data: class means, k-means prototypes and a Ledoit–Wolf covariance, all computed on frozen features. A routing rule chosen on validation sends each input to the most familiar task. It eliminates catastrophic forgetting without task identity: the remaining FGT of 6–7 comes from routing alone, and with task identity the same models forget nothing. On a stream of 30 binary text tasks, forgetting with task identity stays at zero even when the task boundaries are detected rather than given; the price is about 3 points of accuracy on each new task.
 
-## Main results (test, mean ± sample SD over 5 seeds unless stated)
+## Main results (test, mean ± sample SD over 5 seeds: 123–127)
 
 **With task identity**
 
 | Benchmark | Method | ACC | FGT |
 |---|---|---|---|
 | STL-10, 13 tasks | gov_mask | 98.36 ± 0.09 | 0.00 |
+| STL-10, 13 tasks | PackNet | 98.30 ± 0.14 | 0.00 |
+| STL-10, 13 tasks | CLNP | 98.12 ± 0.17 | 0.00 |
 | Text, 13 datasets | gov_mask | 89.64 ± 0.28 | 0.00 |
 | Text, 13 datasets | PackNet | 90.79 ± 0.18 | 0.00 |
 | Text, 13 datasets | CLNP | 88.60 ± 0.66 | 0.00 |
@@ -32,20 +34,35 @@ Sovereign Machine Laboratory (SOMALA), Montreal, Canada · [sovereign-machine-la
 | Text, 13 datasets, 126 classes | 75.23 ± 0.26 | 6.67 ± 0.02 | 88.16 ± 0.49 | 5 of 5 seeds |
 | Split CIFAR-100, 10 tasks | 81.45 ± 0.07 | 6.90 ± 0.10 | 78.64 ± 0.27 | 0 of 5 seeds |
 
-On both text benchmarks, gov_mask_tf5 is the only tested method certified. On Split CIFAR-100 it has the highest ACC of all tested methods, but its last-task accuracy falls short of certification.
+On both text benchmarks, gov_mask_tf5 is the only tested method certified. On Split CIFAR-100 it has the highest ACC of all tested methods, but its last-task accuracy falls short of certification. The baselines are fine-tuning (bp), EWC, SI, replay, a HOPE-like continuum memory system and, on CIFAR-100, FeCAM.
 
 **Long stream: 30 binary text tasks (Section 6.6)**
 
-| Method | ACC with task ID | FGT with task ID | ACC / FGT without task ID | Units per layer |
+| Method | ACC with task ID | FGT with task ID | ACC / FGT without task ID | Units per layer at the end |
 |---|---|---|---|---|
 | bp (fine-tuning) | 91.18 ± 0.93 | 3.44 ± 0.74 | — | — |
 | CBP (Dohare et al., 2024) | 91.91 ± 0.67 | 2.54 ± 0.75 | — | — |
-| gov_mask (boundaries given) | 90.48 ± 0.36 | 0.00 | 68.81 ± 2.12 / 2.81 ± 0.54 | 730 |
-| full (boundaries detected) | 89.60 ± 1.53 | 0.03 ± 0.01 | 68.29 ± 2.33 / 2.82 ± 0.89 | 357 |
+| gov_mask (boundaries given) | 90.48 ± 0.36 | 0.00 | 68.81 ± 2.12 / 2.81 ± 0.54 | 730 ± 129 |
+| full (boundaries detected) | 89.60 ± 1.53 | 0.03 ± 0.01 | 68.29 ± 2.33 / 2.82 ± 0.89 | 357 ± 343 |
 
-Both of our methods forget less than bp and CBP in every seed (Holm p ≤ 0.0033). The price is plasticity: in the last 10 positions they learn each new task 2.8–3.7 points less well (Holm p ≤ 0.0045). No method loses plasticity over the 30 tasks. `full` detects task boundaries from frozen features alone: 143 of 145 boundaries over 5 seeds, with no false alarms. The two it misses are Subjectivity followed by Rotten Tomatoes or SST-2, which share the same movie-review source.
+Both of our methods forget less than bp and CBP in every seed (Holm p ≤ 0.0033). The price is plasticity: in the last 10 positions they learn each new task 2.8–3.7 points less well (Holm p ≤ 0.0045). No method loses plasticity over the 30 tasks, but the stream returns to datasets it has seen, so this says nothing about long streams of unrelated tasks. `full` detects task boundaries from frozen features alone: 143 of 145 boundaries over 5 seeds, with no false alarms. The two it misses are Subjectivity followed by Rotten Tomatoes or SST-2, which share the same movie-review source.
 
 **TOPO-2026 certification:** a seed is certified when last-task accuracy ≥ 85 AND FGT ≤ 10. The method must still learn and must keep what it learned.
+
+## Repository contents
+
+| File | What it is |
+|---|---|
+| `topo_stl10_packnet_clnp.py` | Section 5.1 |
+| `Study8-text-packnet-clnp.py` | Section 5.2 |
+| `topo_agnews2_taskfree_tf5.py` | Section 6.1 |
+| `study7-item7.py` | Sections 6.2 and 6.4 |
+| `study6-cifar100.py` | Section 6.3 |
+| `study10-Topo-agnews2-sutton.py` | Section 6.5 |
+| `study11-Topo-text-longstream.py` | Section 6.6 |
+| `test_gov_mask_stl_hf_general.py` | Test of the released STL-10 model on real images |
+| `results_topo-text-longstream.json` | Results of Section 6.6 |
+| `results_text_taskid.json` | Results of gov_mask in Section 5.2 |
 
 ## Scripts
 
@@ -53,7 +70,7 @@ There is one script per benchmark. Each script trains every method of its sectio
 
 | Paper section | Script | Setting | Backbone (frozen) | Methods |
 |---|---|---|---|---|
-| 5.1 | `topo_stl10_packnet_clnp.py` | STL-10, 13 binary tasks, task ID | Gemma-4-E4B features | gov_mask, PackNet, CLNP, replay and baselines |
+| 5.1 | `topo_stl10_packnet_clnp.py` | STL-10, 13 binary tasks, task ID | Gemma-4-E4B features | gov_mask, PackNet, CLNP, replay, gov_utility, EWC, SI, bp |
 | 5.2 | `Study8-text-packnet-clnp.py` | Text, 13 datasets, task ID | Qwen2.5-0.5B | gov_mask, PackNet, CLNP, replay |
 | 6.1 | `topo_agnews2_taskfree_tf5.py` | AG News, 2 tasks, task-free | Qwen2.5-0.5B | bp, EWC, SI, replay, HOPE-like (CMS), gov_mask_tf5 |
 | 6.2, 6.4 | `study7-item7.py` | Text, 13 datasets, task-free | Qwen2.5-0.5B | bp, EWC, SI, replay, HOPE-like (CMS), gov_mask_tf5 |
@@ -62,7 +79,30 @@ There is one script per benchmark. Each script trains every method of its sectio
 | 6.6 | `study11-Topo-text-longstream.py` | 30-task text stream, boundaries detected | Qwen2.5-0.5B | bp, CBP, gov_mask, full |
 | — | `test_gov_mask_stl_hf_general.py` | Test of the STL-10 gov_mask model from the Hub, on real images | Gemma-4-E4B (4-bit) | — |
 
-The HOPE-like baseline is a Continuum Memory System after Behrouz et al. (2025). It is not the full HOPE architecture, which has no official code.
+The HOPE-like baseline is a Continuum Memory System after Behrouz et al. (2025). It is not the full HOPE architecture, which has no official code. CBP uses the authors' own code (github.com/shibhansh/loss-of-plasticity), cloned at a pinned commit.
+
+## Data
+
+All data are public and are downloaded by the scripts from the Hugging Face Hub (images: torchvision).
+
+| Task | Hub dataset |
+|---|---|
+| AG News | `fancyzhx/ag_news` |
+| SST-2 | `SetFit/sst2` |
+| DBpedia-14 | `fancyzhx/dbpedia_14` |
+| Emotion | `dair-ai/emotion` |
+| Enron spam | `SetFit/enron_spam` |
+| IMDB | `stanfordnlp/imdb` |
+| TREC (coarse labels) | `SetFit/TREC-QC` |
+| BBC News | `SetFit/bbc-news` |
+| Subjectivity | `SetFit/subj` |
+| Yelp polarity | `fancyzhx/yelp_polarity` |
+| Banking77 | `PolyAI/banking77` |
+| Rotten Tomatoes | `cornell-movie-review-data/rotten_tomatoes` |
+| Amazon polarity | `fancyzhx/amazon_polarity` |
+| STL-10, CIFAR-100 | torchvision |
+
+The 30-task stream of Section 6.6 draws binary class pairs from the first 12 (Banking77 has too few texts per class).
 
 ## Released models (Hugging Face)
 
@@ -85,7 +125,7 @@ print(m.predict(["Stocks rallied after the earnings report.", "What a wonderful 
 
 Each prediction gives the chosen task, its name, the label and the label name.
 
-Each model has its own loader and model card. The STL-10 test (`test_gov_mask_stl_hf_general.py`) needs no Drive and no cached features: it downloads the model and the STL-10 test images, computes the Gemma features, and compares per-task balanced accuracy with the model card (`FULL = True`: all 8,000 test images, which should match the card; `FULL = False`: a quick sample). It runs on a CUDA GPU with about 10 GB, in a fresh session (Unsloth must be imported before `transformers`). Use this test rather than the loader's own `extract_features`: with recent Unsloth/`transformers`, the loader on the Hub (v2) gets a tokenizer without image processing and silently computes text-only features. The test carries the corrected feature code (v3), which always passes the image to the feature model (checked on 2,254 test images: mean 98.10% vs 98.39% on the card). The Gemma feature model `frankmorales2020/gemma-4-e4b-unesco-optimized` is gated: request access on its page, and use a token from that account.
+**Test the STL-10 model** with `test_gov_mask_stl_hf_general.py`. It needs no Drive and no cached features: it downloads the model and the STL-10 test images, computes the Gemma features, and compares per-task balanced accuracy with the model card (`FULL = True`: all 8,000 test images, which should match the card; `FULL = False`: a quick sample). It runs on a CUDA GPU with about 10 GB, in a fresh session (Unsloth must be imported before `transformers`). Use this test rather than the loader's own `extract_features`: with recent Unsloth/`transformers`, the loader on the Hub (v2) gets a tokenizer without image processing and silently computes text-only features. The test carries the corrected feature code (v3), which always passes the image to the feature model (checked on 2,254 test images: mean 98.10% vs 98.39% on the card). The Gemma feature model `frankmorales2020/gemma-4-e4b-unesco-optimized` is gated: request access on its page, and use a token from that account.
 
 ## Running
 
@@ -122,11 +162,20 @@ The 5.1 script runs in Colab only, because it mounts Google Drive.
 
 ## Protocol
 
-- **Seeds:** 123–127 for test runs.
+- **Seeds:** 123–127 for every test run.
 - **Validation:** every hyperparameter (λ for EWC and SI, C for the HOPE-like baseline, unit budgets, routing rule, detection threshold) is chosen on validation under seed offset 999, never on test.
 - **Metrics (test, %):** ACC is the mean final accuracy over all tasks; PLAST is the mean accuracy on each task right after learning it; FGT is the mean, over all tasks but the last, of best earlier accuracy minus final accuracy.
 - **Statistics:** mean ± sample SD (n − 1); paired t-tests over seeds, Holm-corrected per metric.
-- **Results files:** every script writes one `results.json` with every accuracy matrix, every validation grid and every routing rule tried. The one for Section 6.6 is in this repository: `results_topo-text-longstream.json` (5 seeds, all four methods, with the segment log of each `full` run: which true tasks each detected segment holds, and which segments were taken as returning tasks). `results_text_taskid.json` holds the Section 5.2 gov_mask runs (5 seeds: accuracy matrices, per-task budgets and the validation trials behind them).
+- **Results files:** every script writes one `results.json` with every accuracy matrix, every validation grid and every routing rule tried. Two are in this repository:
+  - `results_topo-text-longstream.json` (Section 6.6): 5 seeds, all four methods, with the segment log of each `full` run (which true tasks each detected segment holds, and which segments were taken as returning tasks);
+  - `results_text_taskid.json` (Section 5.2): the gov_mask runs, 5 seeds, with accuracy matrices, per-task budgets and the validation trials behind them.
+
+## Limitations
+
+- **Routing among similar tasks** is what remains without task identity: on 13 text tasks, Rotten Tomatoes, SST-2 and Subjectivity are routed to their own task only 11–60% of the time; on CIFAR-100, visually similar classes cap the last task at about 78.6.
+- **Capacity:** units of stored tasks are never released by gov_mask. On the 30-task stream it holds 576–864 of 4,864 units per layer at the end; longer streams will need smaller budgets or shared units.
+- **Boundary detection:** in one seed of Section 6.6, a boundary found one batch late let the next task (Amazon, after Yelp) pass as a returning task, and it was never learned (33.5 on that task). A label rule that counts only the classes holding most of a segment's batches would block this; it is not tested here.
+- **Section 5.2 baselines:** the first table of Section 5.2 (bp, cbp, gov_utility, cbp_gov, frozen backbone) reports means from the run log; their per-seed results were not saved.
 
 ## Dedication
 
