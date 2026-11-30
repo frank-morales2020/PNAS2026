@@ -96,6 +96,16 @@ POOLING = "mean_last"            # "mean" | "last" | "mean_last" (concat). Qwen 
 # Earlier text runs stopped at λ = 1e3 (governor) / 1e4 (EWC, SI). This run gives all
 # three regularizers the SAME wider grid. bp is the anchor. No data is stored.
 METHODS = ["packnet", "clnp", "replay"]   # replay stores REPLAY_PER_TASK texts per task (different class)
+# TOPO_ALL=1: SECTION 5.2 IN ONE RUN. Every method of both tables of Section 5.2 is trained here, on the same
+# machine, seeds 123-127, tasks and splits, and saved per seed to ONE results file (topo_text_5.2_all/results.json):
+#   first table   frozen (heads only), bp, cbp (authors' code), gov_utility (λ on validation), cbp_gov (λ = GOV_LAMBDA,
+#                 as cbp_gov has always run: its λ is not selected), gov_mask (budgets chosen again on validation)
+#   second table  packnet, clnp, replay (and gov_mask)
+# Nothing is read from earlier runs (REFERENCES off) and nothing is exported or uploaded. Resumable: run the same
+# command again after a stop. Combine with TOPO_METHODS=... to run a subset into the same file.
+ALL_52 = os.environ.get("TOPO_ALL") == "1"
+if ALL_52:
+    METHODS = ["frozen", "bp", "cbp", "gov_utility", "cbp_gov", "packnet", "clnp", "replay", "gov_mask"]
 if os.environ.get("TOPO_METHODS"):         # e.g. TOPO_METHODS=gov_mask: same machine, same file, paired by seed
     METHODS = [m.strip() for m in os.environ["TOPO_METHODS"].split(",") if m.strip()]
 MASK_METHODS = ("gov_mask", "packnet", "clnp")
@@ -222,6 +232,10 @@ if SMOKE:
     REFERENCE_RESULTS = "./smoke_topo_text_ref/results.json"
     REFERENCES = [(REFERENCE_RESULTS, REFERENCE_METHODS), (f"{GOV_MASK_DIR}/results.json", ["gov_mask"])]
     RETRAIN_MAX_EPOCHS = 2
+if ALL_52:
+    REFERENCES = []                 # every method is trained in this run: nothing is read from earlier runs
+    EXPORT_GOV_MASK = False         # the released model stays as it is
+    SAVE_DIR = SAVE_DIR.replace("topo_text_packnet_clnp", "topo_text_5.2_all").replace("topo_text_governor", "topo_text_5.2_all")
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 if device.type == "cuda" and torch.cuda.is_bf16_supported():
