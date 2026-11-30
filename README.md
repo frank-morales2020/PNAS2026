@@ -29,7 +29,7 @@ Sovereign Machine Laboratory (SOMALA), Montreal, Canada · [sovereign-machine-la
 | Benchmark | ACC | FGT | Last task | TOPO-2026 certified |
 |---|---|---|---|---|
 | AG News, 2 tasks | 89.47 ± 0.35 | 6.46 ± 0.09 | 87.96 ± 0.62 | 5 of 5 seeds |
-| Text, 13 datasets, 126 classes | 75.23 ± 0.26 | 6.67 ± 0.02 | 88.16 ± 0.52 | 5 of 5 seeds |
+| Text, 13 datasets, 126 classes | 75.23 ± 0.26 | 6.67 ± 0.02 | 88.16 ± 0.49 | 5 of 5 seeds |
 | Split CIFAR-100, 10 tasks | 81.45 ± 0.07 | 6.90 ± 0.10 | 78.64 ± 0.27 | 0 of 5 seeds |
 
 On both text benchmarks, gov_mask_tf5 is the only tested method certified. On Split CIFAR-100 it has the highest ACC of all tested methods, but its last-task accuracy falls short of certification.
