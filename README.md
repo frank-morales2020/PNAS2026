@@ -34,16 +34,16 @@ Sovereign Machine Laboratory (SOMALA), Montreal, Canada · [sovereign-machine-la
 
 On both text benchmarks, gov_mask_tf5 is the only tested method certified. On Split CIFAR-100 it has the highest ACC of all tested methods, but its last-task accuracy falls short of certification.
 
-**Long stream: 30 binary text tasks (Section 6.6, 3 seeds: 123–125)**
+**Long stream: 30 binary text tasks (Section 6.6)**
 
 | Method | ACC with task ID | FGT with task ID | ACC / FGT without task ID | Units per layer |
 |---|---|---|---|---|
-| bp (fine-tuning) | 91.78 ± 0.55 | 3.04 ± 0.38 | — | — |
-| CBP (Dohare et al., 2024) | 92.24 ± 0.55 | 2.13 ± 0.34 | — | — |
-| gov_mask (boundaries given) | 90.64 ± 0.39 | 0.00 | 70.09 ± 1.54 / 2.60 ± 0.53 | 704 |
-| full (boundaries detected) | 89.20 ± 1.09 | 0.02 ± 0.01 | 68.75 ± 2.69 / 2.51 ± 0.89 | 209 |
+| bp (fine-tuning) | 91.18 ± 0.93 | 3.44 ± 0.74 | — | — |
+| CBP (Dohare et al., 2024) | 91.91 ± 0.67 | 2.54 ± 0.75 | — | — |
+| gov_mask (boundaries given) | 90.48 ± 0.36 | 0.00 | 68.81 ± 2.12 / 2.81 ± 0.54 | 730 |
+| full (boundaries detected) | 89.60 ± 1.53 | 0.03 ± 0.01 | 68.29 ± 2.33 / 2.82 ± 0.89 | 357 |
 
-`full` detects task boundaries from frozen features alone: 28, 28 and 29 of 29 boundaries, with no false alarms. The one boundary it misses is Subjectivity followed by Rotten Tomatoes or SST-2, which share the same movie-review source.
+Both of our methods forget less than bp and CBP in every seed (Holm p ≤ 0.0033). The price is plasticity: in the last 10 positions they learn each new task 2.8–3.7 points less well (Holm p ≤ 0.0045). No method loses plasticity over the 30 tasks. `full` detects task boundaries from frozen features alone: 143 of 145 boundaries over 5 seeds, with no false alarms. The two it misses are Subjectivity followed by Rotten Tomatoes or SST-2, which share the same movie-review source.
 
 **TOPO-2026 certification:** a seed is certified when last-task accuracy ≥ 85 AND FGT ≤ 10. The method must still learn and must keep what it learned.
 
@@ -122,7 +122,7 @@ The 5.1 script runs in Colab only, because it mounts Google Drive.
 
 ## Protocol
 
-- **Seeds:** 123–127 for test runs (Section 6.6: 123–125).
+- **Seeds:** 123–127 for test runs.
 - **Validation:** every hyperparameter (λ for EWC and SI, C for the HOPE-like baseline, unit budgets, routing rule, detection threshold) is chosen on validation under seed offset 999, never on test.
 - **Metrics (test, %):** ACC is the mean final accuracy over all tasks; PLAST is the mean accuracy on each task right after learning it; FGT is the mean, over all tasks but the last, of best earlier accuracy minus final accuracy.
 - **Statistics:** mean ± sample SD (n − 1); paired t-tests over seeds, Holm-corrected per metric.
