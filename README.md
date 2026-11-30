@@ -75,7 +75,7 @@ There is one script per benchmark. Each script trains every method of its sectio
 | Paper section | Script | Setting | Backbone (frozen) | Methods |
 |---|---|---|---|---|
 | 5.1 | `topo_stl10_packnet_clnp.py` | STL-10, 13 binary tasks, task ID | Gemma-4-E4B features | gov_mask, PackNet, CLNP, replay, gov_utility, EWC, SI, bp |
-| 5.2 | `Study8-text-packnet-clnp.py` | Text, 13 datasets, task ID | Qwen2.5-0.5B | gov_mask, PackNet, CLNP, replay |
+| 5.2 | `Study8-text-packnet-clnp.py` | Text, 13 datasets, task ID | Qwen2.5-0.5B | gov_mask, PackNet, CLNP, replay; with `TOPO_ALL=1` also frozen, bp, CBP, gov_utility, cbp_gov |
 | 6.1 | `topo_agnews2_taskfree_tf5.py` | AG News, 2 tasks, task-free | Qwen2.5-0.5B | bp, EWC, SI, replay, HOPE-like (CMS), gov_mask_tf5 |
 | 6.2, 6.4 | `study7-item7.py` | Text, 13 datasets, task-free | Qwen2.5-0.5B | bp, EWC, SI, replay, HOPE-like (CMS), gov_mask_tf5 |
 | 6.2 | `limit_shared_source.py` | Text, 13 datasets: shared texts and routing bounds (no continual training) | Qwen2.5-0.5B | frozen-feature logistic regression, word/character n-gram SVM |
@@ -159,6 +159,7 @@ In Colab, the scripts save their results to Google Drive under `MyDrive/TOPO2026
 | Variable | Scripts | Effect |
 |---|---|---|
 | `TOPO_SMOKE=1` | all but 5.1 | Tiny random model and synthetic data: tests the code in minutes, on CPU |
+| `TOPO_ALL=1` | `Study8-text-packnet-clnp.py` | Every method of both Section 5.2 tables in one run, per seed, into `topo_text_5.2_all/results.json`; nothing read from earlier runs, nothing exported |
 | `TOPO_ITEM=6` | `study7-item7.py` | Section 6.2 (default: Section 6.4, the top-K decision) |
 | `TOPO_METHODS=gov_mask` | `Study8-text-packnet-clnp.py`, `study11-Topo-text-longstream.py` | Runs only the listed methods |
 | `EXPORT_ONLY` (in the file) | `topo_stl10_packnet_clnp.py` | `True` skips training and only exports the model; set `False` to run the benchmark |
