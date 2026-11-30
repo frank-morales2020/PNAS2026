@@ -1,0 +1,121 @@
+# Owned Units, Frozen Statistics: Eliminating Catastrophic Forgetting With and Without Task Identity
+
+Code for the TOPO-2026 paper (Paper 2).
+
+**Frank Morales Aguilera**, BEng, MEng, SMIEEE
+Sovereign Machine Laboratory (SOMALA), Montreal, Canada · [sovereign-machine-lab.ai](https://sovereign-machine-lab.ai/)
+[frank.morales@sovereign-machine-lab.ai](mailto:frank.morales@sovereign-machine-lab.ai) · ORCID [0009-0003-9528-0745](https://orcid.org/0009-0003-9528-0745)
+
+---
+
+## In one paragraph
+
+**gov_mask** gives each task a small set of units, chosen by a continual-backpropagation utility signal (after Dohare et al., 2024). It trains them with a task head and then freezes them. With task identity, forgetting is exactly 0.00 in every seed, so catastrophic forgetting is solved; PackNet and CLNP reach 0.00 too. **gov_mask_tf5** removes the task identity. Each task keeps only summary statistics of its own training data: class means, k-means prototypes and a Ledoit–Wolf covariance, all computed on frozen features. A routing rule chosen on validation sends each input to the most familiar task. It eliminates catastrophic forgetting without task identity: the remaining FGT of 6–8 comes from routing alone, and with task identity the same models forget nothing.
+
+## Main results (test, mean ± sample SD over 5 seeds)
+
+**With task identity**
+
+| Benchmark | Method | ACC | FGT |
+|---|---|---|---|
+| STL-10, 13 tasks | gov_mask | 98.36 ± 0.09 | 0.00 |
+| Text, 13 datasets | gov_mask | 89.64 ± 0.28 | 0.00 |
+| Text, 13 datasets | PackNet | 90.79 ± 0.18 | 0.00 |
+| Text, 13 datasets | CLNP | 88.60 ± 0.66 | 0.00 |
+| Text, 13 datasets | Replay (stores data) | 89.73 ± 0.68 | 2.35 ± 0.54 |
+
+**Without task identity (gov_mask_tf5)**
+
+| Benchmark | ACC | FGT | Last task | TOPO-2026 certified |
+|---|---|---|---|---|
+| AG News, 2 tasks | 89.47 ± 0.35 | 6.46 ± 0.09 | 87.96 ± 0.62 | 5 of 5 seeds |
+| Text, 13 datasets, 126 classes | 75.23 ± 0.26 | 6.67 ± 0.02 | 88.16 ± 0.52 | 5 of 5 seeds |
+| Split CIFAR-100, 10 tasks | 81.45 ± 0.07 | 6.90 ± 0.10 | 78.64 ± 0.27 | 0 of 5 seeds |
+
+On both text benchmarks, gov_mask_tf5 is the only tested method certified. On Split CIFAR-100 it has the highest ACC of all tested methods, but its last-task accuracy falls short of certification.
+
+**TOPO-2026 certification:** a seed is certified when last-task accuracy ≥ 85 AND FGT ≤ 10. The method must still learn and must keep what it learned.
+
+## Scripts
+
+There is one script per benchmark. Each script trains every method of its section on the same data, frozen backbone and seeds.
+
+| Paper section | Script | Setting | Backbone (frozen) | Methods |
+|---|---|---|---|---|
+| 5.1 | `topo_stl10_packnet_clnp.py` | STL-10, 13 binary tasks, task ID | Gemma-4-E4B features | gov_mask, PackNet, CLNP, replay and baselines |
+| 5.2 | `Study8-text-packnet-clnp.py` | Text, 13 datasets, task ID | Qwen2.5-0.5B | gov_mask, PackNet, CLNP, replay |
+| 6.1 | `topo_agnews2_taskfree_tf5.py` | AG News, 2 tasks, task-free | Qwen2.5-0.5B | bp, EWC, SI, replay, HOPE-like (CMS), gov_mask_tf5 |
+| 6.2, 6.4 | `study7-item7.py` | Text, 13 datasets, task-free | Qwen2.5-0.5B | bp, EWC, SI, replay, HOPE-like (CMS), gov_mask_tf5 |
+| 6.3 | `study6-cifar100.py` | Split CIFAR-100, task-free | Gemma-4-E4B vision tower | bp, EWC, SI, replay, HOPE-like (CMS), FeCAM, gov_mask_tf5 |
+| 6.5 | `study10-Topo-agnews2-sutton.py` | AG News, 2 tasks, the Sutton study | Qwen2.5-0.5B | oracle, stream, stream_release, full |
+| 6.6 | `study11-Topo-text-longstream.py` | 30-task text stream, boundaries detected | Qwen2.5-0.5B | bp, CBP, gov_mask, full |
+| — | `test_gov_mask_text_hf.py` | Test loader, text gov_mask model | Qwen2.5-0.5B | — |
+| — | `test_gov_mask_stl_hf.py` | Test loader, STL-10 gov_mask model | Gemma-4-E4B | — |
+
+The HOPE-like baseline is a Continuum Memory System after Behrouz et al. (2025). It is not the full HOPE architecture, which has no official code.
+
+## Released models (Hugging Face)
+
+| Model | Setting |
+|---|---|
+| [TOPO2026-gov_mask_tf5-taskfree-Qwen2.5-0.5B-13tasks](https://huggingface.co/frankmorales2020/TOPO2026-gov_mask_tf5-taskfree-Qwen2.5-0.5B-13tasks) | Text, 13 tasks, without task identity (seed 123) |
+| [TOPO2026-gov_mask-Qwen2.5-0.5B-13tasks](https://huggingface.co/frankmorales2020/TOPO2026-gov_mask-Qwen2.5-0.5B-13tasks) | Text, 13 tasks, with task identity |
+| [TOPO2026-gov_mask-STL10-13tasks](https://huggingface.co/frankmorales2020/TOPO2026-gov_mask-STL10-13tasks) | STL-10, 13 tasks, with task identity (seed 124, chosen on validation) |
+
+Each model has its own loader and model card. The test loaders rebuild the test data from the public datasets with the same seeded sampling as training, and compare per-task accuracy with the model card.
+
+## Running
+
+**Requirements:** Python 3.10+, a CUDA GPU with bf16 (A100/H100 class for the text benchmarks), and these packages:
+
+```
+pip install torch transformers datasets scikit-learn scipy numpy safetensors huggingface_hub
+```
+
+The STL-10 and CIFAR-100 scripts also need `torchvision`, and the Gemma backbone loads with Unsloth or plain `transformers`.
+
+**Hugging Face token.** The scripts read the token, and never contain it:
+- in Colab, from Secrets: add `HF_TOKEN` under the key icon;
+- elsewhere, from the environment: `export HF_TOKEN=...` in the terminal or `~/.bashrc` (with `chmod 600 ~/.bashrc`).
+
+**Run a benchmark:**
+
+```
+python study11-Topo-text-longstream.py
+```
+
+In Colab, the scripts save their results to Google Drive under `MyDrive/TOPO2026/`. Elsewhere they save to a folder next to the script. Every script is resumable: finished runs are saved after each seed and printed as "(saved)" when the script is run again.
+
+**Switches:**
+
+| Variable | Scripts | Effect |
+|---|---|---|
+| `TOPO_SMOKE=1` | all but 5.1 | Tiny random model and synthetic data: tests the code in minutes, on CPU |
+| `TOPO_ITEM=6` | `study7-item7.py` | Section 6.2 (default: Section 6.4, the top-K decision) |
+| `TOPO_METHODS=gov_mask` | `Study8-text-packnet-clnp.py`, `study11-Topo-text-longstream.py` | Runs only the listed methods |
+| `EXPORT_ONLY` (in the file) | `topo_stl10_packnet_clnp.py` | `True` skips training and only exports the model; set `False` to run the benchmark |
+
+The 5.1 script runs in Colab only, because it mounts Google Drive.
+
+## Protocol
+
+- **Seeds:** 123–127 for test runs.
+- **Validation:** every hyperparameter (λ for EWC and SI, C for the HOPE-like baseline, unit budgets, routing rule, detection threshold) is chosen on validation under seed offset 999, never on test.
+- **Metrics (test, %):** ACC is the mean final accuracy over all tasks; PLAST is the mean accuracy on each task right after learning it; FGT is the mean, over all tasks but the last, of best earlier accuracy minus final accuracy.
+- **Statistics:** mean ± sample SD (n − 1); paired t-tests over seeds, Holm-corrected per metric.
+- **Results files:** every script writes one `results.json` with every accuracy matrix, every validation grid and every routing rule tried.
+
+## Dedication
+
+To Keith J. Worsley and Alan C. Evans, whose work on the statistics of brain maps taught that a score means something only against its own baseline.
+
+## Citation
+
+```bibtex
+@misc{morales2026ownedunits,
+  author = {Morales Aguilera, Frank},
+  title  = {Owned Units, Frozen Statistics: Eliminating Catastrophic Forgetting With and Without Task Identity},
+  year   = {2026},
+  note   = {Sovereign Machine Laboratory (SOMALA). Code: https://github.com/frank-morales2020/PNAS2026}
+}
+```
