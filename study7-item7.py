@@ -1469,15 +1469,40 @@ class GovMaskTF5:
 '''
 
 
+LABEL_NAME_OVERRIDES = {
+    "fancyzhx/yelp_polarity": ["negative", "positive"],   # its ClassLabel names are the star ratings "1", "2"
+    # coarse TREC classes in SetFit/TREC-QC id order (its label_text column holds the FINE labels)
+    "SetFit/TREC-QC": ["description", "entity", "abbreviation", "human", "number", "location"],
+}
+
+
 def _label_names(source, k):
-    """Class names from the dataset's ClassLabel feature (None if not available or ambiguous)."""
+    """Class names, in class-id order: the dataset's ClassLabel names; for datasets with integer labels
+    (the SetFit ones: SST-2, Enron, BBC, Subjectivity, ...) the names are read from their label_text column.
+    None if neither gives exactly k names."""
     try:
-        from datasets import load_dataset_builder
         head, rest = source.split(" [", 1)
         col, parts = rest.split(",")[0], head.split("/")
         repo, cfg = "/".join(parts[:2]), (parts[2] if len(parts) > 2 else None)
-        f = load_dataset_builder(repo, cfg, token=HF_TOKEN).info.features[col]
-        names = list(getattr(f, "names", []) or [])
+        if repo in LABEL_NAME_OVERRIDES:
+            names = LABEL_NAME_OVERRIDES[repo]
+            return names if len(names) == k else None
+        from datasets import load_dataset, load_dataset_builder
+        try:
+            names = list(getattr(load_dataset_builder(repo, cfg, token=HF_TOKEN).info.features[col], "names", []) or [])
+            if len(names) == k:
+                return names
+        except Exception:  # noqa: BLE001
+            pass
+        ds = load_dataset(repo, cfg, split="train", token=HF_TOKEN) if cfg else load_dataset(repo, split="train", token=HF_TOKEN)
+        tcol = next((c for c in (f"{col}_text", "label_text", "label_name") if c in ds.column_names), None)
+        if tcol is None:
+            return None
+        seen = {}
+        for y, name in zip(ds[col], ds[tcol]):
+            if y is not None and int(y) >= 0:
+                seen.setdefault(int(y), str(name))
+        names = [seen[c] for c in sorted(seen)]
         return names if len(names) == k else None
     except Exception:  # noqa: BLE001
         return None
