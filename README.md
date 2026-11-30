@@ -61,8 +61,10 @@ Both of our methods forget less than bp and CBP in every seed (Holm p ≤ 0.0033
 | `study10-Topo-agnews2-sutton.py` | Section 6.5 |
 | `study11-Topo-text-longstream.py` | Section 6.6 |
 | `test_gov_mask_stl_hf_general.py` | Test of the released STL-10 model on real images |
-| `results_topo-text-longstream.json` | Results of Section 6.6 |
 | `results_text_taskid.json` | Results of gov_mask in Section 5.2 |
+| `results_tf5_bench.json` | Results of Section 6.1 |
+| `results_6.2_text13_taskfree.json` | Results of Section 6.2 |
+| `results_topo-text-longstream.json` | Results of Section 6.6 |
 
 ## Scripts
 
@@ -166,9 +168,11 @@ The 5.1 script runs in Colab only, because it mounts Google Drive.
 - **Validation:** every hyperparameter (λ for EWC and SI, C for the HOPE-like baseline, unit budgets, routing rule, detection threshold) is chosen on validation under seed offset 999, never on test.
 - **Metrics (test, %):** ACC is the mean final accuracy over all tasks; PLAST is the mean accuracy on each task right after learning it; FGT is the mean, over all tasks but the last, of best earlier accuracy minus final accuracy.
 - **Statistics:** mean ± sample SD (n − 1); paired t-tests over seeds, Holm-corrected per metric.
-- **Results files:** every script writes one `results.json` with every accuracy matrix, every validation grid and every routing rule tried. Two are in this repository:
-  - `results_topo-text-longstream.json` (Section 6.6): 5 seeds, all four methods, with the segment log of each `full` run (which true tasks each detected segment holds, and which segments were taken as returning tasks);
-  - `results_text_taskid.json` (Section 5.2): the gov_mask runs, 5 seeds, with accuracy matrices, per-task budgets and the validation trials behind them.
+- **Results files:** every script writes one `results.json` with every accuracy matrix, every validation grid and every routing rule tried. Four are in this repository:
+  - `results_text_taskid.json` (Section 5.2): the gov_mask runs, 5 seeds, with accuracy matrices, per-task budgets and the validation trials behind them;
+  - `results_tf5_bench.json` (Section 6.1): 5 seeds of all six methods, with the chosen λ, C and routing rule;
+  - `results_6.2_text13_taskfree.json` (Section 6.2): 5 seeds of all six methods, with the chosen routing rule and per-task budgets, and the record of the released model (seed 123);
+  - `results_topo-text-longstream.json` (Section 6.6): 5 seeds, all four methods, with the segment log of each `full` run (which true tasks each detected segment holds, and which segments were taken as returning tasks).
 
 ## Limitations
 
