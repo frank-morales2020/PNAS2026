@@ -1,33 +1,27 @@
 # ============================================================================
-# TOPO-2026 TEXT: do prime anchors protect a language model?
+# TOPO-2026, Section 5.2: 13 text tasks WITH task identity (task-incremental, one head per task)
 #
-# 13 sequential text-classification tasks, task-incremental (one head per
-# task, task ID given). The language model itself is fine-tuned (token
-# embeddings + last N_TRAIN_LAYERS transformer blocks), so the governor acts
-# on what the book's governor acts on: EMBEDDING ROWS.
+# 13 sequential text-classification tasks on a frozen-or-fine-tuned Qwen2.5-0.5B, one head per task, task ID given
+# at test time. Every method sees the same model, tasks, splits and seeds (123-127).
 #
-#   frozen      LM frozen, only the task heads train. Zero forgetting by
-#               construction. Reference, not certifiable.
-#   bp          plain fine-tuning, no governor
-#   gov_prime   hard-pin embedding rows 2, 3, 5, 7, 11, 13 (book, Ch. 7)
-#   gov_random  hard-pin 6 random rows, matched to the prime tokens' frequency
-#   gov_utility anchors measured from the network: token usage for embedding
-#               rows, CBP contribution utility for MLP units; soft anchor
-#               λ · Σ Ω·(θ − θ*)², λ chosen on validation
-#   cbp         Continual Backprop using the AUTHORS' OWN CODE: CBPLinear from
-#               github.com/shibhansh/loss-of-plasticity (Dohare et al., Nature
-#               2024, MIT license), cloned at a pinned commit, applied to the
-#               MLP units of the trained transformer blocks
-#   cbp_gov     the integration: CBP (authors' code) + utility governor; the
-#               governor's top-utility units are shielded from replacement
+#   frozen       LM frozen, only the task heads train. Zero forgetting by construction; reference, not certifiable.
+#   bp           plain fine-tuning (token embeddings + last N_TRAIN_LAYERS blocks + final norm)
+#   cbp          Continual Backprop using the AUTHORS' OWN CODE: CBPLinear from github.com/shibhansh/loss-of-plasticity
+#                (Dohare et al., Nature 2024, MIT license), cloned at a pinned commit, on the MLP units of the trained blocks
+#   gov_utility  soft anchor λ · Σ Ω·(θ − θ*)² with Ω from token usage (embedding rows) and CBP contribution
+#                utility (MLP units); λ chosen on validation
+#   cbp_gov      CBP (authors' code) + the utility anchor; the top-utility units are shielded from replacement
+#   replay       stores REPLAY_PER_TASK texts per finished task (keeps past data: a different class of method)
+#   packnet      Mallya & Lazebnik 2018, weight level (FGT = 0 by construction)
+#   clnp         Golkar et al. 2019, unit level (FGT = 0 by construction)
+#   gov_mask     each task owns MLP units chosen by CBP utility, frozen after the task (FGT = 0 by construction);
+#                budgets chosen on validation
 #
-# Same metrics as the STL-10 script: ACC, plasticity, FGT (Chaudhry 2018),
-# BWT (Lopez-Paz & Ranzato 2017), certification FGT < 10 %, ACC > 85 %.
-# Runs differ only in seed (fixed learning rate), so they are true replicates.
-#
-# Colab: GPU runtime (A100 or L4 recommended; T4 works, ~4-5x slower).
-#   !pip install -q transformers datasets accelerate scikit-learn
-#   (the script clones the loss-of-plasticity repo itself; needs git + internet)
+# Default: packnet, clnp, replay (TOPO_METHODS=... to choose). TOPO_ALL=1: every method above, all saved per seed
+# to one results file. TOPO_GPUS=8: one process per GPU, merged at the end (see below). Metrics: ACC, PLAST,
+# FGT (Chaudhry 2018), BWT (Lopez-Paz & Ranzato 2017), effective rank; TOPO-2026 certification.
+# HF token: Colab Secrets (HF_TOKEN) or the environment; never written in code.
+#   pip install -q transformers datasets accelerate scikit-learn   (the script clones the CBP repo itself)
 # ============================================================================
 import os
 import json
@@ -54,7 +48,7 @@ warnings.filterwarnings("ignore", message="y_pred contains classes not in y_true
 SMOKE = os.environ.get("TOPO_SMOKE") == "1"  # tiny random model + synthetic data, for testing the code
 
 print("=" * 80)
-print("🔬 TOPO-2026 TEXT: PackNet + CLNP baselines vs gov_mask, then gov_mask export")
+print("🔬 TOPO-2026 TEXT, Section 5.2: 13 tasks with task identity")
 print("=" * 80)
 
 # ============================================================================
@@ -106,6 +100,20 @@ METHODS = ["packnet", "clnp", "replay"]   # replay stores REPLAY_PER_TASK texts 
 ALL_52 = os.environ.get("TOPO_ALL") == "1"
 if ALL_52:
     METHODS = ["frozen", "bp", "cbp", "gov_utility", "cbp_gov", "packnet", "clnp", "replay", "gov_mask"]
+# PARALLEL (one process per GPU, or several on one GPU): give each process its own folder and methods,
+#   CUDA_VISIBLE_DEVICES=0 TOPO_ALL=1 TOPO_METHODS=packnet TOPO_SAVE_DIR=./topo_52_packnet python Study8-text-packnet-clnp.py
+# then combine them; the merge trains nothing that is already finished and prints the summary over all methods:
+#   TOPO_ALL=1 TOPO_MERGE=./topo_52_packnet,./topo_52_clnp,... python Study8-text-packnet-clnp.py
+# Same seeds and code as one long run, so the same results; only the wall-clock time changes.
+MERGE_DIRS = [d.strip() for d in os.environ.get("TOPO_MERGE", "").split(",") if d.strip()]
+# ONE COMMAND ON N GPUs: TOPO_GPUS=8 TOPO_ALL=1 python Study8-text-packnet-clnp.py
+#   splits METHODS into N groups by expected cost, starts one process per GPU (CUDA_VISIBLE_DEVICES=i, its own folder
+#   <SAVE_DIR>/part_i, its log in part_i/log.txt), waits, then merges all parts into <SAVE_DIR>/results.json and prints
+#   the summary. Rerun the same command after a stop: every part resumes, finished runs are kept.
+N_GPUS = int(os.environ.get("TOPO_GPUS", "0") or 0)
+IS_CHILD = os.environ.get("TOPO_CHILD") == "1"
+COST = {"frozen": 0.2, "bp": 1.0, "cbp": 1.2, "cbp_gov": 1.2, "replay": 1.1, "packnet": 1.3, "clnp": 1.4,
+        "gov_mask": 1.6, "gov_utility": 2.0}   # rough relative run time (gov_utility: + λ grid; gov_mask: + budgets)
 if os.environ.get("TOPO_METHODS"):         # e.g. TOPO_METHODS=gov_mask: same machine, same file, paired by seed
     METHODS = [m.strip() for m in os.environ["TOPO_METHODS"].split(",") if m.strip()]
 MASK_METHODS = ("gov_mask", "packnet", "clnp")
@@ -236,6 +244,8 @@ if ALL_52:
     REFERENCES = []                 # every method is trained in this run: nothing is read from earlier runs
     EXPORT_GOV_MASK = False         # the released model stays as it is
     SAVE_DIR = SAVE_DIR.replace("topo_text_packnet_clnp", "topo_text_5.2_all").replace("topo_text_governor", "topo_text_5.2_all")
+if os.environ.get("TOPO_SAVE_DIR"):
+    SAVE_DIR = os.environ["TOPO_SAVE_DIR"]
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 if device.type == "cuda" and torch.cuda.is_bf16_supported():
@@ -1078,7 +1088,9 @@ def load_lop():
     methods are not run with someone else's re-implementation."""
     if not os.path.isdir(os.path.join(LOP_DIR, "lop")):
         subprocess.run(["git", "clone", "-q", LOP_REPO_URL, LOP_DIR], check=True)
-    subprocess.run(["git", "-C", LOP_DIR, "checkout", "-q", LOP_COMMIT], check=True)
+    head = subprocess.run(["git", "-C", LOP_DIR, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    if head != LOP_COMMIT:                          # parallel processes: only the first one needs to check out
+        subprocess.run(["git", "-C", LOP_DIR, "checkout", "-q", LOP_COMMIT], check=True)
     sys.path.insert(0, os.path.abspath(LOP_DIR))
     from lop.algos.cbp_linear import CBPLinear, log_features
     print(f"   ✅ Continual Backprop: authors' CBPLinear from {LOP_REPO_URL} @ {LOP_COMMIT[:10]}")
@@ -1775,9 +1787,55 @@ def mean_sd(rs, key):
     return f"{v.mean():6.2f}±{v.std():5.2f}"
 
 
+def launch_parallel(n):
+    """Start one process per GPU, each with its own methods and folder; wait; return the folders to merge."""
+    groups = [[] for _ in range(min(n, len(METHODS)))]
+    load = [0.0] * len(groups)
+    for m in sorted(METHODS, key=lambda m: -COST.get(m, 1.0)):     # longest first, to the least loaded GPU
+        i = int(np.argmin(load))
+        groups[i].append(m)
+        load[i] += COST.get(m, 1.0)
+    procs, dirs = [], []
+    print(f"\n🖥️  {len(groups)} parallel processes (one per GPU):")
+    for i, g in enumerate(groups):
+        d = os.path.join(SAVE_DIR, f"part_{i}")
+        os.makedirs(d, exist_ok=True)
+        env = dict(os.environ, CUDA_VISIBLE_DEVICES=str(i), TOPO_METHODS=",".join(g), TOPO_SAVE_DIR=d,
+                   TOPO_CHILD="1", TOPO_GPUS="0", TOPO_MERGE="")
+        log = open(os.path.join(d, "log.txt"), "a")
+        procs.append((subprocess.Popen([sys.executable, os.path.abspath(sys.argv[0])], env=env, stdout=log,
+                                       stderr=subprocess.STDOUT), g, d, log))
+        dirs.append(d)
+        print(f"   GPU {i}: {', '.join(g):32} → {d}/log.txt")
+    t0 = time.time()
+    pending = list(procs)
+    while pending:
+        time.sleep(60)
+        for pr in list(pending):
+            if pr[0].poll() is not None:
+                pending.remove(pr)
+                pr[3].close()
+                ok = "✅" if pr[0].returncode == 0 else f"❌ exit {pr[0].returncode} (see {pr[2]}/log.txt)"
+                print(f"   {', '.join(pr[1])}: finished {ok} | {time.time() - t0:.0f}s | {len(pending)} running")
+    bad = [pr for pr in procs if pr[0].returncode != 0]
+    if bad:
+        raise RuntimeError("some parts failed; fix and rerun the same command (finished runs are kept): "
+                           + "; ".join(f"{', '.join(pr[1])} → {pr[2]}/log.txt" for pr in bad))
+    return dirs
+
+
 def main():
-    global BASE_LM, TOKENIZER, PAD_ID, DATA, TASK_ORDER, TOKEN_RANK, PROBE_IDS, LOP
+    global BASE_LM, TOKENIZER, PAD_ID, DATA, TASK_ORDER, TOKEN_RANK, PROBE_IDS, LOP, MERGE_DIRS
     os.makedirs(SAVE_DIR, exist_ok=True)
+    if N_GPUS > 1 and not IS_CHILD:
+        if any(m in METHODS for m in ("cbp", "cbp_gov")):
+            load_lop()                              # clone once, before the processes start
+        if not SMOKE:                               # download the model and build the text cache once, before the
+            from huggingface_hub import snapshot_download   # processes start (they then all read the same texts)
+            snapshot_download(MODEL_NAME, token=HF_TOKEN)
+            load_text_tasks()
+        MERGE_DIRS = launch_parallel(N_GPUS)
+        print("\n🔗 all parts finished: merging")
     if any(m in METHODS for m in ("cbp", "cbp_gov")):
         LOP = load_lop()
 
@@ -1806,10 +1864,11 @@ def main():
     for r, (tok_id, _) in enumerate(cnt.most_common()):
         if tok_id < V:
             TOKEN_RANK[tok_id] = r
-    names = TOKENIZER.convert_ids_to_tokens(PRIME_ANCHORS) if TOKENIZER is not None else PRIME_ANCHORS
-    print(f"\n🔢 Prime rows {PRIME_ANCHORS} are tokens {names}")
-    print(f"   counts in training text: {[cnt.get(p, 0) for p in PRIME_ANCHORS]} | "
-          f"frequency ranks: {[int(TOKEN_RANK[p]) for p in PRIME_ANCHORS]} of {len(cnt):,} distinct tokens")
+    if any(m in METHODS for m in ("gov_prime", "gov_random")):   # diagnostic for those two methods only
+        names = TOKENIZER.convert_ids_to_tokens(PRIME_ANCHORS) if TOKENIZER is not None else PRIME_ANCHORS
+        print(f"\n🔢 Prime rows {PRIME_ANCHORS} are tokens {names}")
+        print(f"   counts in training text: {[cnt.get(p, 0) for p in PRIME_ANCHORS]} | "
+              f"frequency ranks: {[int(TOKEN_RANK[p]) for p in PRIME_ANCHORS]} of {len(cnt):,} distinct tokens")
 
     PROBE_IDS = [ids for t in TASK_ORDER for ids in DATA[t]["test"][0][:32]]
 
@@ -1828,6 +1887,35 @@ def main():
         LAM_FGT.update({m: {float(k): v for k, v in t.items()} for m, t in old.get("lambda_val_fgt", {}).items()})
         print(f"\n♻️  Resuming: {len(results)} finished runs | λ values done: "
               + ", ".join(f"{m} {len(t)}/{len(LAMBDA_GRID)}" for m, t in lam_table.items()))
+    if MERGE_DIRS:   # combine the folders of parallel processes into SAVE_DIR (finished runs are never retrained)
+        import shutil
+        have = {(r["run_id"], r["method"]) for r in results}
+        for d in MERGE_DIRS:
+            pth = os.path.join(d, "results.json")
+            if not os.path.exists(pth):
+                print(f"   ⚠️ merge: {pth} not found, skipped")
+                continue
+            o = json.load(open(pth))
+            new = [r for r in o.get("results", []) if (r["run_id"], r["method"]) not in have]
+            results += new
+            have |= {(r["run_id"], r["method"]) for r in new}
+            for m, v in o.get("lambda_table", {}).items():
+                lam_table.setdefault(m, {}).update({float(k): x for k, x in v.items()})
+            for m, v in o.get("lambda_val_fgt", {}).items():
+                LAM_FGT.setdefault(m, {}).update({float(k): x for k, x in v.items()})
+            for m, v in o.get("lambda", {}).items():
+                if m in o.get("lambda_table", {}):          # a λ chosen on validation in that folder
+                    lams[m] = float(v)
+            bud = os.path.join(d, "budget_estimate.json")
+            if os.path.exists(bud) and not os.path.exists(os.path.join(SAVE_DIR, "budget_estimate.json")):
+                shutil.copy2(bud, os.path.join(SAVE_DIR, "budget_estimate.json"))
+            print(f"   merged {pth}: {len(new)} runs")
+        found = {r["method"] for r in results}
+        METHODS[:] = [m for m in METHODS if m in found]
+        missing = [(SEED + i, m) for m in METHODS for i in range(N_RUNS) if (i, m) not in have]
+        print(f"   merge: methods {', '.join(METHODS)} | {len(results)} runs"
+              + (f" | still missing (will be trained now): {missing}" if missing else " | complete"))
+        save_results(res_path, lams, lam_table, results, tasks)
     for m in LAMBDA_METHODS:
         if not (SELECT_LAMBDA and m in METHODS) or m in FIXED_LAMBDA:
             continue
