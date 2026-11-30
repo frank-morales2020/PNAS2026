@@ -49,7 +49,6 @@ There is one script per benchmark. Each script trains every method of its sectio
 | 6.3 | `study6-cifar100.py` | Split CIFAR-100, task-free | Gemma-4-E4B vision tower | bp, EWC, SI, replay, HOPE-like (CMS), FeCAM, gov_mask_tf5 |
 | 6.5 | `study10-Topo-agnews2-sutton.py` | AG News, 2 tasks, the Sutton study | Qwen2.5-0.5B | oracle, stream, stream_release, full |
 | 6.6 | `study11-Topo-text-longstream.py` | 30-task text stream, boundaries detected | Qwen2.5-0.5B | bp, CBP, gov_mask, full |
-| — | `test_gov_mask_text_hf.py` | Test loader, text gov_mask model | Qwen2.5-0.5B | — |
 | — | `test_gov_mask_stl_hf.py` | Test loader, STL-10 gov_mask model | Gemma-4-E4B | — |
 
 The HOPE-like baseline is a Continuum Memory System after Behrouz et al. (2025). It is not the full HOPE architecture, which has no official code.
@@ -59,10 +58,9 @@ The HOPE-like baseline is a Continuum Memory System after Behrouz et al. (2025).
 | Model | Setting |
 |---|---|
 | [TOPO2026-gov_mask_tf5-taskfree-Qwen2.5-0.5B-13tasks](https://huggingface.co/frankmorales2020/TOPO2026-gov_mask_tf5-taskfree-Qwen2.5-0.5B-13tasks) | Text, 13 tasks, without task identity (seed 123) |
-| [TOPO2026-gov_mask-Qwen2.5-0.5B-13tasks](https://huggingface.co/frankmorales2020/TOPO2026-gov_mask-Qwen2.5-0.5B-13tasks) | Text, 13 tasks, with task identity |
 | [TOPO2026-gov_mask-STL10-13tasks](https://huggingface.co/frankmorales2020/TOPO2026-gov_mask-STL10-13tasks) | STL-10, 13 tasks, with task identity (seed 124, chosen on validation) |
 
-Each model has its own loader and model card. The test loaders rebuild the test data from the public datasets with the same seeded sampling as training, and compare per-task accuracy with the model card.
+Each model has its own loader and model card. The STL-10 test loader (`test_gov_mask_stl_hf.py`) rebuilds the test data from the public datasets with the same seeded sampling as training, and compares per-task accuracy with the model card.
 
 ## Running
 
