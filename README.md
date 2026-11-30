@@ -162,7 +162,18 @@ In Colab, the scripts save their results to Google Drive under `MyDrive/TOPO2026
 | `TOPO_ALL=1` | `Study8-text-packnet-clnp.py` | Every method of both Section 5.2 tables in one run, per seed, into `topo_text_5.2_all/results.json`; nothing read from earlier runs, nothing exported |
 | `TOPO_ITEM=6` | `study7-item7.py` | Section 6.2 (default: Section 6.4, the top-K decision) |
 | `TOPO_METHODS=gov_mask` | `Study8-text-packnet-clnp.py`, `study11-Topo-text-longstream.py` | Runs only the listed methods |
+| `TOPO_GPUS=8` | `Study8-text-packnet-clnp.py` | Multi-GPU: one process per GPU, methods split by expected cost; the parent prepares the data, model and CBP code once, waits for every part (logs in `part_i/log.txt`) and merges them into one `results.json`. Same seeds give the same results as one process |
+| `TOPO_SAVE_DIR=path` | `Study8-text-packnet-clnp.py` | Saves results to this folder instead of the default |
+| `TOPO_MERGE=dir1,dir2` | `Study8-text-packnet-clnp.py` | Merges the `results.json` of these folders into the save folder (e.g. to redo the merge of a multi-GPU run from its `part_i` folders, with `TOPO_GPUS` unset); runs found there are never retrained, and only runs missing from all of them are trained |
 | `EXPORT_ONLY` (in the file) | `topo_stl10_packnet_clnp.py` | `True` skips training and only exports the model; set `False` to run the benchmark |
+
+**Section 5.2, both tables, on 8 GPUs** (8× A100-SXM4-80GB: about 10 h, against about 50 h on one A100 40GB):
+
+```
+TOPO_GPUS=8 TOPO_ALL=1 python Study8-text-packnet-clnp.py
+```
+
+The run is bound by CPU (one core per process), so each GPU is about half used.
 
 The 5.1 script runs in Colab only, because it mounts Google Drive.
 
@@ -184,7 +195,7 @@ The 5.1 script runs in Colab only, because it mounts Google Drive.
 - **Routing among similar tasks** is what remains without task identity. On 13 text tasks, SST-2, Rotten Tomatoes and Subjectivity are built from the same review sentences (15–41% of each one's test texts appear verbatim in another's data). Even classifiers trained on all 13 tasks at once route only 51–55% of these three tasks' texts correctly (gov_mask_tf5: 39%; chance 33%), so most of that confusion is set by the data. The gaps that remain open are Rotten Tomatoes (11% against 46–54% for the bounds) and IMDB and Yelp texts claimed by Amazon (78% and 92% against 96% and 97–99%). On CIFAR-100, visually similar classes cap the last task at about 78.6.
 - **Capacity:** units of stored tasks are never released by gov_mask. On the 30-task stream it holds 576–864 of 4,864 units per layer at the end; longer streams will need smaller budgets or shared units.
 - **Boundary detection:** in one seed of Section 6.6, a boundary found one batch late let the next task (Amazon, after Yelp) pass as a returning task, and it was never learned (33.5 on that task). A label rule that counts only the classes holding most of a segment's batches would block this; it is not tested here.
-- **Section 5.2 baselines:** the first table of Section 5.2 (bp, cbp, gov_utility, cbp_gov, frozen backbone) reports means from the run log; their per-seed results were not saved. PackNet, CLNP and replay in the second table have means, SDs and paired tests from the run log, but their per-seed results were not saved either. gov_mask's are in `results_text_taskid.json`.
+- **Section 5.2 baselines:** the first table of Section 5.2 (bp, cbp, gov_utility, cbp_gov, frozen backbone) reports means from the run log; their per-seed results were not saved. PackNet, CLNP and replay in the second table have means, SDs and paired tests from the run log, but their per-seed results were not saved either. gov_mask's are in `results_text_taskid.json`. All nine methods are being rerun on the same five seeds with `TOPO_GPUS=8 TOPO_ALL=1`; their per-seed results will be added here.
 
 ## Dedication
 
