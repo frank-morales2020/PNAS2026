@@ -1897,35 +1897,100 @@ class GovMaskSTL:
 
     def _image_inputs(self, ims, token=None):
         # Processor inputs WITH the image tensor. Training called processor(text=[prompt], images=[[im]]) and got
-        # pixel_values; newer Unsloth/transformers versions can return no image tensor for that call (or give a
-        # tokenizer without an image processor), and the model then sees the prompt alone: every image gets the
-        # same features. Each way of building the inputs is tried until one carries the image; else it stops.
-        c = self.cfg
-        if not hasattr(self, "_procs"):
-            self._procs = [self._proc]
-            if not hasattr(self._proc, "image_processor"):
-                from transformers import AutoProcessor
-                self._procs.append(AutoProcessor.from_pretrained(c["feature_model"], token=token))
-        for proc in self._procs:
+        # pixel_values; newer Unsloth/transformers versions can return no image tensor for that call, and the
+        # model then sees the prompt alone: every image gets the same features. The processor from loading is
+        # tried first in three ways, then a freshly loaded AutoProcessor; the first inputs that carry the image
+        # are used (and that way is kept). If none does, it stops and says what each way returned.
+        c, notes = self.cfg, []
+        if getattr(self, "_way", None) is not None:
+            return self._to_device(self._way(ims))
+        for proc in self._processors(token, notes):
             msgs = [{"role": "user", "content": [{"type": "image"}, {"type": "text", "text": c["prompt"]}]}]
-            prompt = proc.apply_chat_template(msgs, add_generation_prompt=True, tokenize=False)
+            try:
+                prompt = proc.apply_chat_template(msgs, add_generation_prompt=True, tokenize=False)
+            except Exception as e:  # noqa: BLE001
+                notes.append(f"{type(proc).__name__}.apply_chat_template: {type(e).__name__}"); continue
             kw = dict(return_tensors="pt", padding=True, add_special_tokens=False)
-            ways = (lambda: proc(text=[prompt] * len(ims), images=[[im] for im in ims], **kw),     # as in training
-                    lambda: proc(text=[prompt] * len(ims), images=ims, **kw),
-                    lambda: proc.apply_chat_template(
-                        [[{"role": "user", "content": [{"type": "image", "image": im}, {"type": "text", "text": c["prompt"]}]}]
-                         for im in ims], add_generation_prompt=True, tokenize=True, return_dict=True,
-                        return_tensors="pt", padding=True))
-            for way in ways:
+            ways = {
+                "images=[[im]] (training)": lambda x, p=proc, q=prompt: p(text=[q] * len(x), images=[[im] for im in x], **kw),
+                "images=[im]": lambda x, p=proc, q=prompt: p(text=[q] * len(x), images=list(x), **kw),
+                "chat template with images": lambda x, p=proc: p.apply_chat_template(
+                    [[{"role": "user", "content": [{"type": "image", "image": im}, {"type": "text", "text": c["prompt"]}]}]
+                     for im in x], add_generation_prompt=True, tokenize=True, return_dict=True,
+                    return_tensors="pt", padding=True)}
+            for name, way in ways.items():
                 try:
-                    inp = dict(way())
-                except Exception:
-                    continue
+                    inp = dict(way(ims))
+                except Exception as e:  # noqa: BLE001
+                    notes.append(f"{type(proc).__name__} {name}: {type(e).__name__}: {str(e)[:80]}"); continue
                 if any("pixel" in k for k in inp):
-                    return {k: (v.to(self._vlm.device, torch.bfloat16) if torch.is_tensor(v) and "pixel" in k
-                                else v.to(self._vlm.device) if torch.is_tensor(v) else v) for k, v in inp.items()}
-        raise RuntimeError("the processor returned no image tensor: the feature model would see the text only. "
-                           "Check the transformers / unsloth versions.")
+                    self._way = lambda x, w=way: dict(w(x))
+                    return self._to_device(inp)
+                notes.append(f"{type(proc).__name__} {name}: no image tensor (keys {sorted(inp)})")
+        raise RuntimeError("no way of building the inputs carried the image, so the feature model would see the "
+                           "text only:\n   " + "\n   ".join(notes))
+
+    def _processors(self, token, notes):
+        # 1) the processor returned at loading (Unsloth may return only the tokenizer); 2) AutoProcessor; 3) the
+        # model's processor class built from its image processor and tokenizer WITHOUT the video processor: in
+        # some environments the video part cannot be imported (VideoProcessorMixin), which makes 2) fail and
+        # makes Unsloth fall back to the tokenizer. Images never use the video part.
+        yield self._proc
+        repo = self.cfg["feature_model"]
+        try:
+            from transformers import AutoProcessor
+            yield AutoProcessor.from_pretrained(repo, token=token)
+        except Exception as e:  # noqa: BLE001
+            notes.append(f"AutoProcessor.from_pretrained: {type(e).__name__}: {str(e)[:80]}")
+        try:
+            yield self._processor_without_video(repo, token)
+        except Exception as e:  # noqa: BLE001
+            notes.append(f"processor without video: {type(e).__name__}: {str(e)[:120]}")
+        try:
+            import torch as _t, torchvision as _tv
+            from transformers.utils import is_torchvision_available
+            notes.append(f"environment: torch {_t.__version__}, torchvision {_tv.__version__}, "
+                         f"transformers sees torchvision: {is_torchvision_available()}")
+        except Exception as e:  # noqa: BLE001
+            notes.append(f"environment: torchvision import fails ({type(e).__name__}: {str(e)[:80]})")
+
+    @staticmethod
+    def _processor_without_video(repo, token):
+        import importlib, json as _json
+        from huggingface_hub import hf_hub_download
+        from transformers import AutoImageProcessor, AutoTokenizer
+        from transformers.processing_utils import ProcessorMixin
+        pcfg = {}
+        for f in ("processor_config.json", "preprocessor_config.json"):
+            try:
+                pcfg.update(_json.load(open(hf_hub_download(repo, f, token=token))))
+            except Exception:  # noqa: BLE001
+                pass
+        name = pcfg.get("processor_class", "Gemma4Processor")
+        mod = importlib.import_module("transformers")
+        cls = getattr(mod, name)
+        try:
+            ip = AutoImageProcessor.from_pretrained(repo, token=token, use_fast=False)
+        except Exception:  # noqa: BLE001
+            ip = AutoImageProcessor.from_pretrained(repo, token=token)
+        tok = AutoTokenizer.from_pretrained(repo, token=token)
+        extra = {k: pcfg[k] for k in ("image_seq_length", "audio_seq_length", "audio_ms_per_token") if k in pcfg}
+        orig = ProcessorMixin.check_argument_for_proper_class
+
+        def check(self_, argument_name, argument):          # skip the (unused) video / audio parts
+            if argument is None:
+                return None
+            return orig(self_, argument_name, argument)
+        ProcessorMixin.check_argument_for_proper_class = check
+        try:
+            return cls(feature_extractor=None, image_processor=ip, tokenizer=tok, video_processor=None,
+                       chat_template=getattr(tok, "chat_template", None), **extra)
+        finally:
+            ProcessorMixin.check_argument_for_proper_class = orig
+
+    def _to_device(self, inp):
+        return {k: (v.to(self._vlm.device, torch.bfloat16) if torch.is_tensor(v) and "pixel" in k
+                    else v.to(self._vlm.device) if torch.is_tensor(v) else v) for k, v in inp.items()}
 
     def predict_images(self, images, task, token=None):
         return self.predict_features(self.extract_features(images, token=token), task)

@@ -96,6 +96,8 @@ POOLING = "mean_last"            # "mean" | "last" | "mean_last" (concat). Qwen 
 # Earlier text runs stopped at λ = 1e3 (governor) / 1e4 (EWC, SI). This run gives all
 # three regularizers the SAME wider grid. bp is the anchor. No data is stored.
 METHODS = ["packnet", "clnp", "replay"]   # replay stores REPLAY_PER_TASK texts per task (different class)
+if os.environ.get("TOPO_METHODS"):         # e.g. TOPO_METHODS=gov_mask: same machine, same file, paired by seed
+    METHODS = [m.strip() for m in os.environ["TOPO_METHODS"].split(",") if m.strip()]
 MASK_METHODS = ("gov_mask", "packnet", "clnp")
 # ---------------------------------------------------------------------------
 # EXACT-PROTECTION BASELINES ON TEXT. Same frozen Qwen, same per-unit weight changes Δ in the
@@ -2049,15 +2051,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-#mv ~/budget_estimate.json ~/topo_text_governor/
-#TOPO_METHODS=gov_mask python study8-text-packnet-clnp.py 2>&1 | tee gov_mask_lambda.log
-
-pgrep -af study8
-
-mv ~/budget_estimate.json ~/topo_text_governor/
-
-tmux new -s govmask
-TOPO_METHODS=gov_mask python study8-text-packnet-clnp.py 2>&1 | tee gov_mask_lambda.log
-
-TOPO_METHODS=gov_mask,packnet,clnp,replay python study8-text-packnet-clnp.py 2>&1 | tee text_taskid_summary.log
