@@ -61,9 +61,11 @@ Both of our methods forget less than bp and CBP in every seed (Holm p ≤ 0.0033
 | `study10-Topo-agnews2-sutton.py` | Section 6.5 |
 | `study11-Topo-text-longstream.py` | Section 6.6 |
 | `test_gov_mask_stl_hf_general.py` | Test of the released STL-10 model on real images |
+| `limit_shared_source.py` | Section 6.2: shared texts and upper bounds on routing |
 | `results_text_taskid.json` | Results of gov_mask in Section 5.2 |
 | `results_tf5_bench.json` | Results of Section 6.1 |
 | `results_6.2_text13_taskfree.json` | Results of Section 6.2 |
+| `results_limit_shared_source.json` | Shared texts and routing bounds (Section 6.2) |
 | `results_topo-text-longstream.json` | Results of Section 6.6 |
 
 ## Scripts
@@ -76,6 +78,7 @@ There is one script per benchmark. Each script trains every method of its sectio
 | 5.2 | `Study8-text-packnet-clnp.py` | Text, 13 datasets, task ID | Qwen2.5-0.5B | gov_mask, PackNet, CLNP, replay |
 | 6.1 | `topo_agnews2_taskfree_tf5.py` | AG News, 2 tasks, task-free | Qwen2.5-0.5B | bp, EWC, SI, replay, HOPE-like (CMS), gov_mask_tf5 |
 | 6.2, 6.4 | `study7-item7.py` | Text, 13 datasets, task-free | Qwen2.5-0.5B | bp, EWC, SI, replay, HOPE-like (CMS), gov_mask_tf5 |
+| 6.2 | `limit_shared_source.py` | Text, 13 datasets: shared texts and routing bounds (no continual training) | Qwen2.5-0.5B | frozen-feature logistic regression, word/character n-gram SVM |
 | 6.3 | `study6-cifar100.py` | Split CIFAR-100, task-free | Gemma-4-E4B vision tower | bp, EWC, SI, replay, HOPE-like (CMS), FeCAM, gov_mask_tf5 |
 | 6.5 | `study10-Topo-agnews2-sutton.py` | AG News, 2 tasks, the Sutton study | Qwen2.5-0.5B | oracle, stream, stream_release, full |
 | 6.6 | `study11-Topo-text-longstream.py` | 30-task text stream, boundaries detected | Qwen2.5-0.5B | bp, CBP, gov_mask, full |
@@ -168,15 +171,16 @@ The 5.1 script runs in Colab only, because it mounts Google Drive.
 - **Validation:** every hyperparameter (λ for EWC and SI, C for the HOPE-like baseline, unit budgets, routing rule, detection threshold) is chosen on validation under seed offset 999, never on test.
 - **Metrics (test, %):** ACC is the mean final accuracy over all tasks; PLAST is the mean accuracy on each task right after learning it; FGT is the mean, over all tasks but the last, of best earlier accuracy minus final accuracy.
 - **Statistics:** mean ± sample SD (n − 1); paired t-tests over seeds, Holm-corrected per metric.
-- **Results files:** every script writes one `results.json` with every accuracy matrix, every validation grid and every routing rule tried. Four are in this repository:
+- **Results files:** every script writes one `results.json` with every accuracy matrix, every validation grid and every routing rule tried. Five are in this repository:
   - `results_text_taskid.json` (Section 5.2): the gov_mask runs, 5 seeds, with accuracy matrices, per-task budgets and the validation trials behind them;
   - `results_tf5_bench.json` (Section 6.1): 5 seeds of all six methods, with the chosen λ, C and routing rule;
   - `results_6.2_text13_taskfree.json` (Section 6.2): 5 seeds of all six methods, with the chosen routing rule and per-task budgets, and the record of the released model (seed 123);
+  - `results_limit_shared_source.json` (Section 6.2): verbatim texts shared between tasks, and per-task routing of two classifiers trained on all 13 tasks at once (upper bounds on routing);
   - `results_topo-text-longstream.json` (Section 6.6): 5 seeds, all four methods, with the segment log of each `full` run (which true tasks each detected segment holds, and which segments were taken as returning tasks).
 
 ## Limitations
 
-- **Routing among similar tasks** is what remains without task identity: on 13 text tasks, Rotten Tomatoes, SST-2 and Subjectivity are routed to their own task only 11–60% of the time; on CIFAR-100, visually similar classes cap the last task at about 78.6.
+- **Routing among similar tasks** is what remains without task identity. On 13 text tasks, SST-2, Rotten Tomatoes and Subjectivity are built from the same review sentences (15–41% of each one's test texts appear verbatim in another's data). Even classifiers trained on all 13 tasks at once route only 51–55% of these three tasks' texts correctly (gov_mask_tf5: 39%; chance 33%), so most of that confusion is set by the data. The gaps that remain open are Rotten Tomatoes (11% against 46–54% for the bounds) and IMDB and Yelp texts claimed by Amazon (78% and 92% against 96% and 97–99%). On CIFAR-100, visually similar classes cap the last task at about 78.6.
 - **Capacity:** units of stored tasks are never released by gov_mask. On the 30-task stream it holds 576–864 of 4,864 units per layer at the end; longer streams will need smaller budgets or shared units.
 - **Boundary detection:** in one seed of Section 6.6, a boundary found one batch late let the next task (Amazon, after Yelp) pass as a returning task, and it was never learned (33.5 on that task). A label rule that counts only the classes holding most of a segment's batches would block this; it is not tested here.
 - **Section 5.2 baselines:** the first table of Section 5.2 (bp, cbp, gov_utility, cbp_gov, frozen backbone) reports means from the run log; their per-seed results were not saved. PackNet, CLNP and replay in the second table have means, SDs and paired tests from the run log, but their per-seed results were not saved either. gov_mask's are in `results_text_taskid.json`.
