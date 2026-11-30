@@ -126,7 +126,7 @@ The 5.1 script runs in Colab only, because it mounts Google Drive.
 - **Validation:** every hyperparameter (λ for EWC and SI, C for the HOPE-like baseline, unit budgets, routing rule, detection threshold) is chosen on validation under seed offset 999, never on test.
 - **Metrics (test, %):** ACC is the mean final accuracy over all tasks; PLAST is the mean accuracy on each task right after learning it; FGT is the mean, over all tasks but the last, of best earlier accuracy minus final accuracy.
 - **Statistics:** mean ± sample SD (n − 1); paired t-tests over seeds, Holm-corrected per metric.
-- **Results files:** every script writes one `results.json` with every accuracy matrix, every validation grid and every routing rule tried.
+- **Results files:** every script writes one `results.json` with every accuracy matrix, every validation grid and every routing rule tried. The one for Section 6.6 is in this repository: `results_topo-text-longstream.json` (5 seeds, all four methods, with the segment log of each `full` run: which true tasks each detected segment holds, and which segments were taken as returning tasks).
 
 ## Dedication
 
