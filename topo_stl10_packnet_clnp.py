@@ -492,6 +492,8 @@ def extract_features(model, processor, dataset, split_name):
             padding=True,
             add_special_tokens=False,
         )
+        if not any("pixel" in k for k in inputs):
+            raise RuntimeError("the processor returned no image tensor: features would come from the text only")
         inputs = {k: (v.to(model.device) if torch.is_tensor(v) else v) for k, v in inputs.items()}
         if "pixel_values" in inputs:
             inputs["pixel_values"] = inputs["pixel_values"].to(torch.bfloat16)
@@ -1830,7 +1832,7 @@ import json, os
 import torch, torch.nn.functional as F
 from safetensors.torch import load_file
 
-LOADER_VERSION = "2: feature model loaded like training (Unsloth 4-bit first; import unsloth before transformers)"
+LOADER_VERSION = "3: the image always reaches the feature model (newer processors: no silent text-only features)"
 
 class GovMaskSTL:
     def __init__(self, cfg, w, device="cpu"):
@@ -1881,16 +1883,9 @@ class GovMaskSTL:
                 how = "transformers 4-bit"
             self._vlm.eval()
             print(f"   feature model loaded ({how}): {c['feature_model']}")
-        msgs = [{"role": "user", "content": [{"type": "image"}, {"type": "text", "text": c["prompt"]}]}]
-        prompt = self._proc.apply_chat_template(msgs, add_generation_prompt=True, tokenize=False)
         out = []
         for i in range(0, len(images), batch):
-            ims = [im.convert("RGB") for im in images[i:i + batch]]
-            inp = self._proc(text=[prompt] * len(ims), images=[[im] for im in ims], return_tensors="pt",
-                             padding=True, add_special_tokens=False)
-            inp = {k: (v.to(self._vlm.device) if torch.is_tensor(v) else v) for k, v in inp.items()}
-            if "pixel_values" in inp:
-                inp["pixel_values"] = inp["pixel_values"].to(torch.bfloat16)
+            inp = self._image_inputs([im.convert("RGB") for im in images[i:i + batch]], token)
             try:
                 o = self._vlm(**inp, output_hidden_states=True, logits_to_keep=1)   # as in training
             except TypeError:
@@ -1899,6 +1894,38 @@ class GovMaskSTL:
             m = inp["attention_mask"].unsqueeze(-1).float()
             out.append(((h * m).sum(1) / m.sum(1).clamp(min=1.0)).cpu())
         return torch.cat(out)
+
+    def _image_inputs(self, ims, token=None):
+        # Processor inputs WITH the image tensor. Training called processor(text=[prompt], images=[[im]]) and got
+        # pixel_values; newer Unsloth/transformers versions can return no image tensor for that call (or give a
+        # tokenizer without an image processor), and the model then sees the prompt alone: every image gets the
+        # same features. Each way of building the inputs is tried until one carries the image; else it stops.
+        c = self.cfg
+        if not hasattr(self, "_procs"):
+            self._procs = [self._proc]
+            if not hasattr(self._proc, "image_processor"):
+                from transformers import AutoProcessor
+                self._procs.append(AutoProcessor.from_pretrained(c["feature_model"], token=token))
+        for proc in self._procs:
+            msgs = [{"role": "user", "content": [{"type": "image"}, {"type": "text", "text": c["prompt"]}]}]
+            prompt = proc.apply_chat_template(msgs, add_generation_prompt=True, tokenize=False)
+            kw = dict(return_tensors="pt", padding=True, add_special_tokens=False)
+            ways = (lambda: proc(text=[prompt] * len(ims), images=[[im] for im in ims], **kw),     # as in training
+                    lambda: proc(text=[prompt] * len(ims), images=ims, **kw),
+                    lambda: proc.apply_chat_template(
+                        [[{"role": "user", "content": [{"type": "image", "image": im}, {"type": "text", "text": c["prompt"]}]}]
+                         for im in ims], add_generation_prompt=True, tokenize=True, return_dict=True,
+                        return_tensors="pt", padding=True))
+            for way in ways:
+                try:
+                    inp = dict(way())
+                except Exception:
+                    continue
+                if any("pixel" in k for k in inp):
+                    return {k: (v.to(self._vlm.device, torch.bfloat16) if torch.is_tensor(v) and "pixel" in k
+                                else v.to(self._vlm.device) if torch.is_tensor(v) else v) for k, v in inp.items()}
+        raise RuntimeError("the processor returned no image tensor: the feature model would see the text only. "
+                           "Check the transformers / unsloth versions.")
 
     def predict_images(self, images, task, token=None):
         return self.predict_features(self.extract_features(images, token=token), task)
