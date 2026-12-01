@@ -62,9 +62,12 @@ Both of our methods forget less than bp and CBP in every seed (Holm p ≤ 0.0033
 | `study11-Topo-text-longstream.py` | Section 6.6 |
 | `test_gov_mask_stl_hf_general.py` | Test of the released STL-10 model on real images |
 | `limit_shared_source.py` | Section 6.2: shared texts and upper bounds on routing |
-| `results_text_taskid.json` | Results of gov_mask in Section 5.2 |
+| `results_5.1_stl10_taskid.json` | Results of Section 5.1: all nine STL-10 methods, 5 seeds |
+| `results_5.2_text_taskid_all.json` | Results of Section 5.2: all nine methods, 5 seeds (8-GPU run) |
+| `results_text_taskid.json` | Results of gov_mask in Section 5.2 (earlier Colab run, same numbers) |
 | `results_tf5_bench.json` | Results of Section 6.1 |
 | `results_6.2_text13_taskfree.json` | Results of Section 6.2 |
+| `results_6.3_cifar100_taskfree.json` | Results of Section 6.3: all seven methods, 5 seeds |
 | `results_limit_shared_source.json` | Shared texts and routing bounds (Section 6.2) |
 | `results_topo-text-longstream.json` | Results of Section 6.6 |
 
@@ -167,7 +170,7 @@ In Colab, the scripts save their results to Google Drive under `MyDrive/TOPO2026
 | `TOPO_MERGE=dir1,dir2` | `Study8-text-packnet-clnp.py` | Merges the `results.json` of these folders into the save folder (e.g. to redo the merge of a multi-GPU run from its `part_i` folders, with `TOPO_GPUS` unset); runs found there are never retrained, and only runs missing from all of them are trained |
 | `EXPORT_ONLY` (in the file) | `topo_stl10_packnet_clnp.py` | `True` skips training and only exports the model; set `False` to run the benchmark |
 
-**Section 5.2, both tables, on 8 GPUs** (8× A100-SXM4-80GB: about 10 h, against about 50 h on one A100 40GB):
+**Section 5.2, both tables, on 8 GPUs** (8× A100-SXM4-80GB: 7.1 h, against about 50 h estimated on one A100 40GB):
 
 ```
 TOPO_GPUS=8 TOPO_ALL=1 python Study8-text-packnet-clnp.py
@@ -183,10 +186,13 @@ The 5.1 script runs in Colab only, because it mounts Google Drive.
 - **Validation:** every hyperparameter (λ for EWC and SI, C for the HOPE-like baseline, unit budgets, routing rule, detection threshold) is chosen on validation under seed offset 999, never on test.
 - **Metrics (test, %):** ACC is the mean final accuracy over all tasks; PLAST is the mean accuracy on each task right after learning it; FGT is the mean, over all tasks but the last, of best earlier accuracy minus final accuracy.
 - **Statistics:** mean ± sample SD (n − 1); paired t-tests over seeds, Holm-corrected per metric.
-- **Results files:** every script writes one `results.json` with every accuracy matrix, every validation grid and every routing rule tried. Five are in this repository:
+- **Results files:** every script writes one `results.json` with every accuracy matrix, every validation grid and every routing rule tried. Eight are in this repository:
+  - `results_5.1_stl10_taskid.json` (Section 5.1): all nine STL-10 methods, 5 seeds, with accuracy matrices, effective ranks and the gov_mask budget trials;
+  - `results_5.2_text_taskid_all.json` (Section 5.2): all nine methods (frozen, bp, CBP, gov_utility, cbp_gov, PackNet, CLNP, replay, gov_mask), 5 seeds, with accuracy matrices, the λ grid of gov_utility and the gov_mask budgets;
   - `results_text_taskid.json` (Section 5.2): the gov_mask runs, 5 seeds, with accuracy matrices, per-task budgets and the validation trials behind them;
   - `results_tf5_bench.json` (Section 6.1): 5 seeds of all six methods, with the chosen λ, C and routing rule;
   - `results_6.2_text13_taskfree.json` (Section 6.2): 5 seeds of all six methods, with the chosen routing rule and per-task budgets, and the record of the released model (seed 123);
+  - `results_6.3_cifar100_taskfree.json` (Section 6.3): 5 seeds of all seven methods, with the chosen λ, C, γ and routing rule;
   - `results_limit_shared_source.json` (Section 6.2): verbatim texts shared between tasks, and per-task routing of two classifiers trained on all 13 tasks at once (upper bounds on routing);
   - `results_topo-text-longstream.json` (Section 6.6): 5 seeds, all four methods, with the segment log of each `full` run (which true tasks each detected segment holds, and which segments were taken as returning tasks).
 
@@ -195,7 +201,6 @@ The 5.1 script runs in Colab only, because it mounts Google Drive.
 - **Routing among similar tasks** is what remains without task identity. On 13 text tasks, SST-2, Rotten Tomatoes and Subjectivity are built from the same review sentences (15–41% of each one's test texts appear verbatim in another's data). Even classifiers trained on all 13 tasks at once route only 51–55% of these three tasks' texts correctly (gov_mask_tf5: 39%; chance 33%), so most of that confusion is set by the data. The gaps that remain open are Rotten Tomatoes (11% against 46–54% for the bounds) and IMDB and Yelp texts claimed by Amazon (78% and 92% against 96% and 97–99%). On CIFAR-100, visually similar classes cap the last task at about 78.6.
 - **Capacity:** units of stored tasks are never released by gov_mask. On the 30-task stream it holds 576–864 of 4,864 units per layer at the end; longer streams will need smaller budgets or shared units.
 - **Boundary detection:** in one seed of Section 6.6, a boundary found one batch late let the next task (Amazon, after Yelp) pass as a returning task, and it was never learned (33.5 on that task). A label rule that counts only the classes holding most of a segment's batches would block this; it is not tested here.
-- **Section 5.2 baselines:** the first table of Section 5.2 (bp, cbp, gov_utility, cbp_gov, frozen backbone) reports means from the run log; their per-seed results were not saved. PackNet, CLNP and replay in the second table have means, SDs and paired tests from the run log, but their per-seed results were not saved either. gov_mask's are in `results_text_taskid.json`. All nine methods are being rerun on the same five seeds with `TOPO_GPUS=8 TOPO_ALL=1`; their per-seed results will be added here.
 
 ## Dedication
 
