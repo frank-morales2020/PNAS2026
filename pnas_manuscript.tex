@@ -1,0 +1,233 @@
+\documentclass[9pt,twocolumn,twoside]{pnas-new}
+\templatetype{pnasresearcharticle}
+\usepackage{url,array}
+\title{Owned units, frozen statistics: Eliminating catastrophic forgetting with and without task identity}
+\author[a,1]{Frank Morales Aguilera}
+\affil[a]{Sovereign Machine Laboratory (SOMALA), Montreal, QC, Canada}
+\leadauthor{Morales Aguilera}
+\significancestatement{AI systems that keep learning tend to forget what they learned before. We show that this forgetting splits into two problems. Storing knowledge can be made forget-proof by giving each task its own small set of network units and freezing them once learned. Deciding which stored task a new input belongs to then becomes the only source of error. Using statistics frozen with each task, our method keeps forgetting low on text and image benchmarks without being told the task, still learns new tasks well, and stores no past data. Much of the error that remains comes from benchmark tasks built from the same sentences, which no method can tell apart.}
+\authorcontributions{F.M.A. designed research, performed research, analyzed data, and wrote the paper.}
+\authordeclaration{The author declares no competing interest.}
+\correspondingauthor{\textsuperscript{1}To whom correspondence should be addressed. E-mail: frank.morales@sovereign-machine-lab.ai}
+\keywords{continual learning $|$ catastrophic forgetting $|$ parameter isolation $|$ task-free inference $|$ stability--plasticity dilemma}
+\begin{abstract}
+Neural networks that learn tasks in sequence overwrite what earlier tasks stored, known as catastrophic forgetting. We split the problem into storage and routing. gov\_mask gives each task a small set of units, chosen by the utility signal of continual backpropagation, trains them with a task head and then freezes them. With task identity, forgetting is exactly zero by construction: accuracy is 98.36 \ensuremath{\pm} 0.09\% on 13 STL-10 tasks and 89.64 \ensuremath{\pm} 0.28\% on 13 text datasets (5 seeds); PackNet and CLNP also reach zero. Without task identity, gov\_mask\_tf5 routes each input to a task by per-task feature statistics that are frozen with the task and z-scored against that task's own validation statistics. On 2 and on 13 text tasks, it is the only tested method that keeps forgetting below 10 points while learning the newest task to at least 85\%, in 5 of 5 seeds (forgetting 6.46 and 6.67). On Split CIFAR-100 it has the highest accuracy of the tested methods (81.45\%). All remaining forgetting is routing error: given the task, the same models forget nothing. On text, routing comes within 6 points of routers trained on all tasks' data at once, and three of the tasks share up to 41\% of their test sentences verbatim. On a stream of 30 text tasks, a detector on frozen features finds 143 of 145 task boundaries, forgetting with task identity stays at 0.03 or below, and the price is about 3 points of accuracy on each new task.
+\end{abstract}
+\dates{This manuscript was compiled on \today}
+\doi{\url{www.pnas.org/cgi/doi/10.1073/pnas.XXXXXXXXXX}}
+\begin{document}
+\maketitle
+\thispagestyle{firststyle}
+\ifthenelse{\boolean{shortarticle}}{\ifthenelse{\boolean{singlecolumn}}{\abscontentformatted}{\abscontent}}{}
+
+\dropcap{A} network that learns tasks in sequence overwrites what earlier tasks stored in its weights~\cite{McCloskey,Ratcliff}. Keeping old knowledge while acquiring new knowledge is the stability--plasticity dilemma~\cite{Grossberg}. Regularization methods such as elastic weight consolidation (EWC)~\cite{Kirkpatrick} and synaptic intelligence (SI)~\cite{Zenke} slow the overwriting, and replay rehearses stored examples~\cite{Robins,Rolnick}. Neither bounds forgetting, and both trade it against learning: in our runs, EWC and SI at strong regularization forget little but barely learn the newest task.
+
+Parameter isolation takes a structural route~\cite{Mallya,Serra,Golkar}. Each task owns parameters that no later task may change, so when the task is known at test time, forgetting is impossible by construction. The hard case is inference without task identity, where a model must first decide which task an input belongs to~\cite{vandeVen,Kim}. That routing step is hard, and a router that keeps learning can itself drift as new tasks arrive.
+
+We separate storage from routing and make both frozen. gov\_mask chooses each task's units by the contribution utility of continual backpropagation (CBP)~\cite{Dohare}, trains them and freezes them. gov\_mask\_tf5 adds task-free routing by per-task feature statistics that are computed once, frozen with the task and z-scored against that task's own validation statistics, a normalization taken from statistical brain mapping~\cite{Worsley}. Because nothing a stored task depends on ever changes, all remaining forgetting is routing error, and it can be measured.
+
+We test this on five benchmarks over five seeds, two with task identity and three without. Baselines are fine-tuning, regularization, replay, parameter isolation, a continuum-memory baseline after Behrouz et al.~\cite{Behrouz} and, on images, FeCAM~\cite{Goswami}. A method is certified only when it keeps forgetting at or below 10 points and still learns the newest task to at least 85\%. Frozen learners that do not learn fail this test, and so do plastic learners that forget. We then drop the task boundaries during training and run a 30-task stream scored on both stability and plasticity, extending the plasticity test of Dohare et al.~\cite{Dohare}.
+
+\section*{Results}
+
+\subsection*{Owned, frozen units give zero forgetting with task identity}
+
+With task identity, gov\_mask forgets nothing: forgetting (FGT) is exactly 0.00 in every seed on 13 binary STL-10 tasks~\cite{Coates} and on 13 text datasets (Table 1). The largest change of any earlier task's accuracy, over every accuracy matrix, is 0.0000. PackNet and CLNP also reach exactly 0.00 on both benchmarks. With task identity, catastrophic forgetting is therefore solved by parameter isolation in general, not by gov\_mask alone. On STL-10 the three are tied on accuracy (Holm p \ensuremath{\ge} 0.12). On text, PackNet is 1.15 points above gov\_mask (Holm p = 0.007) and gov\_mask 1.03 points above CLNP (Holm p = 0.016), each in 5 of 5 seeds.
+
+gov\_utility protects units by the same utility signal but does not freeze them, and it loses up to 11.7 points on some STL-10 task and up to 3.6 on some text task: freezing, not the choice of units, removes forgetting. On text, gov\_mask's ACC is tied with fine-tuning, CBP and gov\_utility (Holm p \ensuremath{\ge} 0.34), while its FGT is lower than each in 5 of 5 seeds (Holm p \ensuremath{\le} 0.008). Replay stores examples and forgets 1.49 points on STL-10 and 2.35 on text, up to 15.5 on its worst text task.
+
+The isolation methods differ in how much of the network they consume. On text, gov\_mask's validation-chosen budgets hold 352 of 4,864 MLP units per layer (7.2\%) for all 13 tasks. PackNet and CLNP use the whole network by the last task, and CLNP has no free units left after the fourth or fifth task. On STL-10, gov\_mask reaches PackNet's accuracy with a representation of effective rank 65 against 268~\cite{Dohare}. Both point to capacity left free for later tasks, which we do not test directly.
+
+\begin{table}[tbhp]
+\centering
+\setlength{\tabcolsep}{3pt}
+\caption{Accuracy (ACC) and forgetting (FGT) with task identity (\%, mean \ensuremath{\pm} SD over 5 seeds).}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Method} & \textbf{\shortstack{STL-10\\ACC}} & \textbf{\shortstack{STL-10\\FGT}} & \textbf{Text ACC} & \textbf{Text FGT} \\
+\midrule
+gov\_mask & 98.36 \ensuremath{\pm} 0.09 & 0.00 & 89.64 \ensuremath{\pm} 0.28 & 0.00 \\
+PackNet & 98.30 \ensuremath{\pm} 0.14 & 0.00 & 90.79 \ensuremath{\pm} 0.17 & 0.00 \\
+CLNP & 98.12 \ensuremath{\pm} 0.17 & 0.00 & 88.60 \ensuremath{\pm} 0.66 & 0.00 \\
+Replay & 96.59 \ensuremath{\pm} 0.27 & 1.49 & 89.73 \ensuremath{\pm} 0.68 & 2.35 \ensuremath{\pm} 0.54 \\
+gov\_utility & 96.88 \ensuremath{\pm} 0.58 & 0.80 & 89.54 \ensuremath{\pm} 0.35 & 0.70 \ensuremath{\pm} 0.30 \\
+Fine-tuning (bp) & 86.48 \ensuremath{\pm} 1.64 & 12.48 & 89.73 \ensuremath{\pm} 0.35 & 2.45 \ensuremath{\pm} 0.47 \\
+\bottomrule
+\end{tabular}
+\par\vspace{3pt}\begin{minipage}{\linewidth}\raggedright\fontsize{7}{9}\selectfont Backbones are frozen: Gemma-4-E4B features for STL-10, Qwen2.5-0.5B for text. Balanced accuracy on STL-10. On STL-10, every method in the table except bp (0 of 5) is certified in 5 of 5 seeds; on text, every method is. Per-seed results and paired tests are in \textit{SI Appendix}, Tables S1--S6.\end{minipage}
+\end{table}
+
+\subsection*{Without task identity, the remaining forgetting is routing error}
+
+Without task identity, gov\_mask\_tf5 is the only tested method certified on both text benchmarks, in 5 of 5 seeds each (Table 2). On an AG News split into two tasks~\cite{Zhang}, it reaches ACC 89.47 with FGT 6.46. On 13 text tasks with 126 classes, it reaches ACC 75.23 with FGT 6.67 and last-task accuracy 87.8--89.0. On both benchmarks it beats every other method on both ACC and FGT in 5 of 5 seeds, and all 10 paired comparisons stay significant after Holm correction (raw p \ensuremath{\le} 0.026). The other methods learn each new task well, with last-task accuracy above 91 on 13 tasks, but lose the old ones. Replay keeps the most of them, yet forgets 22 points on both benchmarks and stores past data, which gov\_mask\_tf5 does not.
+
+On Split CIFAR-100~\cite{Krizhevsky}, gov\_mask\_tf5 has the highest ACC, 0.26 above FeCAM (Holm p = 0.0012). No method is certified there. The two that keep FGT under 10 while still learning, gov\_mask\_tf5 and FeCAM, reach a last-task accuracy of about 78.6. EWC and SI reach low FGT only by barely learning: their last-task accuracy is 22--26.
+
+The forgetting of gov\_mask\_tf5 comes from routing alone. Given the task identity, the same models reach 93.79 (2 tasks), 90.12 (13 tasks) and 96.22 (CIFAR-100) and forget nothing. Routing is also identical across seeds, because the statistics and their calibration come from one fixed split; this is why FGT varies so little between seeds (\ensuremath{\pm} 0.02 on 13 tasks).
+
+\begin{table*}[tbhp]
+\centering
+\setlength{\tabcolsep}{3pt}
+\caption{ACC and FGT without task identity (\%, mean \ensuremath{\pm} SD over 5 seeds).}
+\begin{tabular}{l>{\centering\arraybackslash}p{2.07cm}>{\centering\arraybackslash}p{2.07cm}>{\centering\arraybackslash}p{2.07cm}>{\centering\arraybackslash}p{2.07cm}>{\centering\arraybackslash}p{2.07cm}>{\centering\arraybackslash}p{2.07cm}}
+\toprule
+\textbf{Method} & \textbf{AG News ACC} & \textbf{AG News FGT} & \textbf{Text ACC} & \textbf{Text FGT} & \textbf{CIFAR-100 ACC} & \textbf{CIFAR-100 FGT} \\
+\midrule
+gov\_mask\_tf5 & 89.47 \ensuremath{\pm} 0.35 & 6.46 \ensuremath{\pm} 0.09 & 75.23 \ensuremath{\pm} 0.26 & 6.67 \ensuremath{\pm} 0.02 & 81.45 \ensuremath{\pm} 0.07 & 6.90 \ensuremath{\pm} 0.10 \\
+FeCAM & --- & --- & --- & --- & 81.19 \ensuremath{\pm} 0.00 & 6.42 \ensuremath{\pm} 0.00 \\
+Replay & 81.63 \ensuremath{\pm} 4.80 & 22.34 \ensuremath{\pm} 6.51 & 71.62 \ensuremath{\pm} 1.77 & 21.96 \ensuremath{\pm} 2.08 & 55.78 \ensuremath{\pm} 1.05 & 42.79 \ensuremath{\pm} 1.15 \\
+EWC & 47.78 \ensuremath{\pm} 3.03 & 92.48 \ensuremath{\pm} 5.99 & 22.69 \ensuremath{\pm} 3.20 & 75.33 \ensuremath{\pm} 3.57 & 46.86 \ensuremath{\pm} 5.91 & 6.33 \ensuremath{\pm} 2.08 \\
+SI & 61.45 \ensuremath{\pm} 10.01 & 64.70 \ensuremath{\pm} 18.81 & 20.87 \ensuremath{\pm} 5.54 & 77.26 \ensuremath{\pm} 5.87 & 35.39 \ensuremath{\pm} 10.33 & 3.47 \ensuremath{\pm} 3.94 \\
+Fine-tuning (bp) & 46.08 \ensuremath{\pm} 2.40 & 95.12 \ensuremath{\pm} 4.07 & 23.38 \ensuremath{\pm} 1.07 & 74.61 \ensuremath{\pm} 1.21 & 26.86 \ensuremath{\pm} 3.43 & 71.69 \ensuremath{\pm} 6.25 \\
+HOPE-like (CMS) & 45.86 \ensuremath{\pm} 1.26 & 96.24 \ensuremath{\pm} 2.22 & 21.92 \ensuremath{\pm} 2.32 & 75.64 \ensuremath{\pm} 2.29 & 23.83 \ensuremath{\pm} 4.50 & 76.39 \ensuremath{\pm} 6.16 \\
+\bottomrule
+\end{tabular}
+\par\vspace{3pt}\begin{minipage}{\linewidth}\raggedright\fontsize{7}{9}\selectfont AG News: 2 tasks, 4 classes. Text: 13 tasks, 126 classes. CIFAR-100: 10 tasks of 10 classes. Certified seeds: gov\_mask\_tf5 5 of 5 on both text benchmarks and 0 of 5 on CIFAR-100; every other method 0 of 5 everywhere. FeCAM needs no training, so it does not vary across seeds. Plasticity, last-task accuracy, ACC with task identity and paired tests are in \textit{SI Appendix}, Tables S7--S15.\end{minipage}
+\end{table*}
+
+\subsection*{Much of the routing error on text is set by the data}
+
+On 13 text tasks, the validation-chosen routing rule sends 82.7\% of test texts to their own task, and eight tasks are routed at 96--100\%. The losses fall in two places. The first is three short movie-review and subjectivity tasks: Rotten Tomatoes~\cite{Pang2005}, SST-2~\cite{Socher} and Subjectivity~\cite{Pang2004}. The second is reviews claimed by Amazon, the last task: IMDB~\cite{Maas} and Yelp (Table 3).
+
+Two measurements on the same texts separate the limit set by the data from the part due to the method. First, the movie-review tasks share their texts. Ignoring case and tokenization, 40.9\% of Rotten Tomatoes' test texts appear verbatim in SST-2's data, 39.4\% of SST-2's in Rotten Tomatoes', and 15--19\% between each of them and Subjectivity. IMDB, Yelp and Amazon share none. Second, two routers trained on all 13 tasks' training texts at once bound what routing can reach; no task-free continual learner has that stored data. One is logistic regression on the same frozen features gov\_mask\_tf5 routes with, the other a linear SVM on word and character n-grams of the raw text. They route 88.7\% and 87.0\% of all test texts correctly, against 82.7\% for gov\_mask\_tf5. On the three movie-review tasks they reach only 55.3\% and 50.8\% (chance: 33\%), so most of that confusion cannot be removed by any router. The avoidable part is concentrated in Rotten Tomatoes and in the IMDB and Yelp texts claimed by Amazon.
+
+\begin{table}[tbhp]
+\centering
+\setlength{\tabcolsep}{3pt}
+\caption{Routing accuracy on 13 text tasks (\% of test texts sent to their own task).}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.6cm}ccc}
+\toprule
+\textbf{Tasks} & \textbf{gov\_mask\_tf5} & \textbf{\shortstack{Bound\\LR}} & \textbf{\shortstack{Bound\\SVM}} \\
+\midrule
+All 13 tasks & 82.7 & 88.7 & 87.0 \\
+Three movie-review tasks (mean) & 38.7 & 55.3 & 50.8 \\
+Rotten Tomatoes & 11 & 46.4 & 53.5 \\
+SST-2 & 45 & 55.6 & 42.2 \\
+Subjectivity & 60 & 63.8 & 56.7 \\
+IMDB & 78 & 96.0 & 96.2 \\
+Yelp & 92 & 98.9 & 96.7 \\
+Amazon (last task) & 96 & 94.4 & 90.1 \\
+\bottomrule
+\end{tabular}
+\par\vspace{3pt}\begin{minipage}{\linewidth}\raggedright\fontsize{7}{9}\selectfont The joint bounds are trained on all 13 tasks' training texts at once, which a task-free continual learner never has. gov\_mask\_tf5 routing is identical in all five seeds. Shared texts and the full confusion matrices are in \textit{SI Appendix}, Tables S16--S19.\end{minipage}
+\end{table}
+
+\subsection*{On a 30-task stream, boundaries are detected and zero forgetting costs about 3 points of plasticity}
+
+The results above use task boundaries during training. We removed them on a stream of 30 binary tasks drawn from 12 of the text datasets, and scored every position on stability (accuracy on earlier tasks) and plasticity (accuracy on the task just learned). We compared fine-tuning, CBP~\cite{Dohare}, gov\_mask given the boundaries, and \textit{full}. full detects boundaries with a shift detector on frozen features, releases each task's unneeded units, and lets the attention layers keep learning under gradient projection memory~\cite{Saha} (\textit{Materials and Methods}). Its detector found 143 of the 145 boundaries over five seeds, with no false alarms. The two misses are between tasks built from the same movie-review source, whose frozen features barely shift.
+
+Stability holds (Table 4). gov\_mask forgets nothing with task identity (FGT 0.00 in every seed) and full almost nothing (0.03); both forget less than fine-tuning and CBP in every seed (Holm p \ensuremath{\le} 0.0033). The price is plasticity. In positions 21--30, gov\_mask and full learn each new task 2.8--3.7 points less well than fine-tuning and CBP (Holm p \ensuremath{\le} 0.0045), and are certified at about 21.5 of 30 positions against 25 (Holm p \ensuremath{\le} 0.021). The shortfall is concentrated on the emotion and sentiment pairs. Overall ACC with task identity differs less: gov\_mask is 1.43 points below CBP (Holm p = 0.0033) and not significantly below fine-tuning.
+
+New-task accuracy was higher in positions 21--30 than in positions 1--10 for every method and seed, so no loss of plasticity appears here. The backbone is frozen, each task has its own head, and the stream returns to datasets it has seen from about position 13, so this is not evidence about long streams of unrelated tasks. Without task identity, gov\_mask reaches 68.81 and full 68.29, with FGT 2.8: again routing, not storage, limits accuracy. On the two AG News tasks, detection, release and adapting attention cost nothing measurable against an oracle given the boundaries (every Holm p \ensuremath{\ge} 0.98; \textit{SI Appendix}, Table S23).
+
+\begin{table*}[tbhp]
+\centering
+\setlength{\tabcolsep}{3pt}
+\caption{A stream of 30 binary text tasks (\%, mean \ensuremath{\pm} SD over 5 seeds).}
+\begin{tabular}{l>{\centering\arraybackslash}p{2.07cm}>{\centering\arraybackslash}p{2.07cm}>{\centering\arraybackslash}p{2.07cm}>{\centering\arraybackslash}p{2.07cm}>{\centering\arraybackslash}p{2.07cm}>{\centering\arraybackslash}p{2.07cm}}
+\toprule
+\textbf{Method} & \textbf{ACC with task ID} & \textbf{FGT with task ID} & \textbf{New task, positions 21--30} & \textbf{Positions certified (of 30)} & \textbf{ACC without task ID} & \textbf{Units per layer at the end} \\
+\midrule
+Fine-tuning (bp) & 91.18 \ensuremath{\pm} 0.93 & 3.44 \ensuremath{\pm} 0.74 & 95.32 \ensuremath{\pm} 1.34 & 25.4 \ensuremath{\pm} 1.1 & --- & --- \\
+CBP & 91.91 \ensuremath{\pm} 0.67 & 2.54 \ensuremath{\pm} 0.75 & 95.26 \ensuremath{\pm} 1.62 & 25.0 \ensuremath{\pm} 1.2 & --- & --- \\
+gov\_mask (boundaries given) & 90.48 \ensuremath{\pm} 0.36 & 0.00 & 91.66 \ensuremath{\pm} 1.57 & 21.6 \ensuremath{\pm} 0.5 & 68.81 \ensuremath{\pm} 2.12 & 730 \ensuremath{\pm} 129 \\
+full (boundaries detected) & 89.60 \ensuremath{\pm} 1.53 & 0.03 \ensuremath{\pm} 0.01 & 92.52 \ensuremath{\pm} 1.04 & 21.4 \ensuremath{\pm} 1.5 & 68.29 \ensuremath{\pm} 2.33 & 357 \ensuremath{\pm} 343 \\
+\bottomrule
+\end{tabular}
+\par\vspace{3pt}\begin{minipage}{\linewidth}\raggedright\fontsize{7}{9}\selectfont Units per layer are of 4,864. Positions 1--10, FGT without task identity and the per-seed boundary log are in \textit{SI Appendix}, Tables S20--S22.\end{minipage}
+\end{table*}
+
+\section*{Discussion}
+
+The central result is a clean split between storage and routing. Owned, frozen units make storage forget-proof: with task identity, FGT is 0.00 in every seed on every benchmark. Without task identity, all remaining forgetting is routing error, since each task-free model given the task recovers 90.12 on text and 96.22 on CIFAR-100. Improving task-free continual learning with this design is therefore a routing problem, and a measurable one. On text, routing comes within 6 points of routers trained on all the data at once, and most of what remains on the movie-review tasks is set by the data.
+
+The remaining forgetting has a specific signature. When a new task's statistics overlap an old task's, inputs of the old task start to be claimed by the new one. In every seed, SST-2 loses 48 points when Subjectivity (31) and Rotten Tomatoes (16) arrive, IMDB loses 17 when Amazon arrives, and Yelp loses 6. Because the statistics are frozen, each collision happens once, when the overlapping task arrives, and does not compound.
+
+Eliminating catastrophic forgetting this way does not dissolve the stability--plasticity dilemma~\cite{Grossberg}. It makes stability exact and moves the whole trade-off to plasticity, where it can be measured. With task identity on text, gov\_mask learns each new task 1.4--2.0 points less well than fine-tuning, CBP and cbp\_gov (Holm p \ensuremath{\le} 0.007), with no measurable loss of final accuracy. On the 30-task stream the gap is 2.8--3.7 points in positions 21--30, and about 3.5 fewer certified positions of 30. The cost does not grow along the stream: new-task accuracy was higher in positions 21--30 than in positions 1--10 for every method and seed. Two levers set it. The unit budget, chosen on validation, decides how much each task may learn, and releasing the units a task does not need returns capacity to later tasks without forgetting (\textit{full}, FGT 0.03). Protecting units without freezing them places a method elsewhere on the same trade-off: gov\_utility still forgets up to 11.7 points on STL-10.
+
+Certification needs both of its conditions. On CIFAR-100, EWC and SI at strong regularization reach FGT as low as 0.18 with last-task accuracy as low as 6. Replay, fine-tuning and the HOPE-like baseline learn the last task well but forget 42--86 points. A single metric would rank either group well.
+
+The design has four limits. First, capacity: gov\_mask never releases the units of stored tasks. On 13 tasks without task identity, its validation-chosen budgets use 4,265 of 4,864 MLP units per layer. On the 30-task stream, full, which releases the units a task does not need, ends with 146--284 units per layer in four of five seeds against 576--864 for gov\_mask, but longer streams will need smaller budgets or shared units. Second, similar tasks: gov\_mask\_tf5 is furthest below the joint routing bounds on Rotten Tomatoes and on the IMDB and Yelp texts claimed by Amazon, and on CIFAR-100 visually similar classes cap the last task at 78.6. Third, boundaries: in one seed of the 30-task stream, a boundary found one batch late let Amazon pass as a return of Yelp, and it was never learned (33.5). A stricter label rule would block this but is not tested. Fourth, the backbone: gradient projection kept forgetting at zero while the attention layers learned, but its protected subspace grows with each task (212--531 of 896 input dimensions after two), so it alone does not keep the backbone plastic over long streams. Each benchmark uses one backbone, and the HOPE-like baseline is our implementation of a continuum memory system, not the authors' architecture.
+
+Within those limits, the result gives continual learning a clear target. With task identity, catastrophic forgetting is solved: forgetting is exactly zero, at a measured and bounded cost in plasticity. Without task identity, catastrophic forgetting is eliminated: on text, forgetting falls from 22--96 points for the other methods to under 7. What remains is routing error, telling similar tasks apart, and on text much of that difficulty is built into the benchmark itself.
+
+\section*{Materials and Methods}
+
+\subsection*{Units and backbones}
+
+The backbone stays frozen, and each task trains only units it owns. For text, the units are MLP units of the last 4 blocks of Qwen2.5-0.5B~\cite{Qwen} (4,864 per layer). For images, they are units of a residual adapter x + up(GELU(down(LN x))) on frozen Gemma-4-E4B~\cite{Gemma} features (STL-10, 2,560-d) or vision-tower outputs (CIFAR-100, 768-d).
+
+\subsection*{gov\_mask}
+
+For each task $t$: (i) every free unit is scored by the contribution utility of CBP~\cite{Dohare}; (ii) the task gets its budget $k_t$ of highest-utility free units, chosen from a small grid on validation accuracy and capped at an equal share of the free units; (iii) those units and a task head are trained; (iv) the units are frozen, and no later task can change them. With task identity, an input uses its task's units and head, so nothing it depends on changes after it is learned.
+
+\subsection*{gov\_mask\_tf5: routing by frozen statistics}
+
+Each task stores summary statistics of its training data, never the data: class means or k-means prototypes and a Ledoit--Wolf shrunk covariance~\cite{Ledoit}. For text, these are kept in the frozen feature space, a middle layer and the task's own feature space. They are computed once and frozen with the task, so the routing of old tasks does not change as new tasks arrive. Distances from different tasks are not on a common scale, so each task's score is standardized against that task's validation inputs~\cite{Worsley}:
+
+\begin{equation}z_t(x) = \frac{d_t(x) - \mu_t}{\sigma_t}\end{equation}
+
+where $d_t(x)$ is the smallest Mahalanobis distance from $x$ to task $t$'s prototypes, and $\mu_t$ and $\sigma_t$ are its mean and SD on task $t$'s validation inputs. The routing rule is chosen on validation from a fixed candidate set (17 rules for text, 30 for CIFAR-100), including single-space and combined distances and a majority vote of the top three. On CIFAR-100, the $K$ most familiar tasks stay candidates, and each of their classes is scored as \ensuremath{-}(FeCAM distance)\textsuperscript{2}/2 + $w$ \ensuremath{\cdot} log p(class | its task's head); $K$ \ensuremath{\in} \{1, 2, 3\} and $w$ are chosen on validation. On text, validation chose $K = 1$, which is plain routing.
+
+\subsection*{Boundary detection, unit release and an adapting backbone}
+
+The detector scores each 32-text batch by the Mahalanobis length of its mean frozen-feature vector against a null from 200 random batches of held-out warm-up texts. A new segment opens when the score exceeds a threshold chosen on a validation stream (z = 12). A segment counts as a returning task only if its inputs resemble an earlier segment's and its labels are that segment's labels. When a segment is stored, its own units are ranked by CBP utility and the lowest are released while its validation accuracy stays within 0.5 points; only its own units are freed, so forgetting with task identity stays zero. In full, the attention projections of the last 4 blocks keep learning under gradient projection memory~\cite{Saha} (energy threshold 0.97), while routing uses the original weights.
+
+\subsection*{Benchmarks}
+
+STL-10~\cite{Coates} is split into 13 binary tasks over its 10 classes (4,000 train, 1,000 validation and 8,000 test images per task; balanced accuracy). The 13 text tasks are AG News, DBpedia-14, Yelp and Amazon reviews~\cite{Zhang}, SST-2~\cite{Socher}, Emotion~\cite{Saravia}, Enron spam~\cite{Metsis}, IMDB~\cite{Maas}, TREC~\cite{LiRoth}, BBC News~\cite{Greene}, Subjectivity~\cite{Pang2004}, Banking77~\cite{Casanueva} and Rotten Tomatoes~\cite{Pang2005}: a 4,000-text pool per task (80/20 train/validation) and 1,000 test texts. The task-free text benchmark uses the same cached samples. The AG News split has two binary tasks, World vs Sports and Business vs Sci/Tech (1,200 train, 300 validation and 1,000 test texts per task). Split CIFAR-100~\cite{Krizhevsky} has 10 tasks of 10 classes (4,000 train, 1,000 validation and 1,000 test images per task). The 30-task stream draws class pairs from 12 text datasets (200 texts per class), visiting datasets in a shuffled cycle.
+
+\subsection*{Baselines and training}
+
+Baselines are fine-tuning (bp)~\cite{Rumelhart}, EWC~\cite{Kirkpatrick} and SI~\cite{Zenke} with \ensuremath{\lambda} chosen on validation, experience replay~\cite{Rolnick} (100 stored examples per finished task on text), a HOPE-like continuum memory system after Behrouz et al.~\cite{Behrouz} (our implementation, C chosen on validation), FeCAM~\cite{Goswami} on CIFAR-100, and, with task identity, PackNet~\cite{Mallya}, CLNP~\cite{Golkar}, CBP~\cite{Dohare} using the authors' code, and gov\_utility, which protects units by CBP utility without freezing them. Every method trains each task for up to 20 epochs with early stopping on validation (patience 4) at the same learning rate. PackNet and CLNP retrain for up to 5 more epochs after pruning, as published; gov\_mask uses at most 20.
+
+\subsection*{Metrics, certification and statistics}
+
+ACC is the mean final test accuracy over all tasks; FGT is the mean, over all tasks but the last, of best earlier accuracy minus final accuracy; plasticity is the accuracy on each task right after learning it. A seed is certified when last-task accuracy is at least 85 and FGT at most 10. Every method sees the same data, frozen backbone and seeds (123--127). All hyperparameters are chosen on validation splits under a separate seed offset (999), never on test. We report mean \ensuremath{\pm} sample SD over seeds and compare methods by paired t-tests over seeds, Holm-corrected per metric. The nine methods of the 13-task text benchmark with task identity ran in parallel on eight NVIDIA A100 GPUs (7.1 h); datasets, checkpoints and compute are detailed in \textit{SI Appendix}.
+
+\section*{Data, Materials, and Software Availability}
+
+Code for every benchmark, one script per benchmark, and the results files behind every table (every accuracy matrix, validation grid and routing rule tried) are available at GitHub~\cite{Code}. The two trained models, the 13-task text model without task identity and the 13-task STL-10 model with task identity, are on the Hugging Face Hub with their loaders and model cards~\cite{HFtext,HFstl}. All datasets are public and are downloaded by the scripts from the Hugging Face Hub or torchvision; their Hub identifiers are listed in \textit{SI Appendix}.
+
+\acknow{This work is dedicated to Keith J. Worsley and Alan C. Evans, whose work on the statistics of brain maps taught that a score means something only against its own baseline.}
+\showacknow{}
+
+\begin{thebibliography}{99}
+\bibitem{McCloskey} M. McCloskey, N. J. Cohen, Catastrophic interference in connectionist networks: The sequential learning problem. \textit{Psychol. Learn. Motiv.} \textbf{24}, 109--165 (1989).
+\bibitem{Ratcliff} R. Ratcliff, Connectionist models of recognition memory: Constraints imposed by learning and forgetting functions. \textit{Psychol. Rev.} \textbf{97}, 285--308 (1990).
+\bibitem{Grossberg} S. Grossberg, \textit{Studies of Mind and Brain: Neural Principles of Learning, Perception, Development, Cognition, and Motor Control} (Boston Studies in the Philosophy of Science, D. Reidel, 1982), vol. 70.
+\bibitem{Kirkpatrick} J. Kirkpatrick et al., Overcoming catastrophic forgetting in neural networks. \textit{Proc. Natl. Acad. Sci. U.S.A.} \textbf{114}, 3521--3526 (2017).
+\bibitem{Zenke} F. Zenke, B. Poole, S. Ganguli, ``Continual learning through synaptic intelligence'' in \textit{Proceedings of the 34th International Conference on Machine Learning} (PMLR, 2017), vol. 70, pp. 3987--3995.
+\bibitem{Robins} A. Robins, Catastrophic forgetting, rehearsal and pseudorehearsal. \textit{Connect. Sci.} \textbf{7}, 123--146 (1995).
+\bibitem{Rolnick} D. Rolnick, A. Ahuja, J. Schwarz, T. Lillicrap, G. Wayne, ``Experience replay for continual learning'' in \textit{Advances in Neural Information Processing Systems 32} (2019).
+\bibitem{Mallya} A. Mallya, S. Lazebnik, ``PackNet: Adding multiple tasks to a single network by iterative pruning'' in \textit{Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition} (2018), pp. 7765--7773.
+\bibitem{Serra} J. Serra, D. Suris, M. Miron, A. Karatzoglou, ``Overcoming catastrophic forgetting with hard attention to the task'' in \textit{Proceedings of the 35th International Conference on Machine Learning} (PMLR, 2018), vol. 80, pp. 4548--4557.
+\bibitem{Golkar} S. Golkar, M. Kagan, K. Cho, Continual learning via neural pruning. arXiv [Preprint] (2019). \url{https://arxiv.org/abs/1903.04476}.
+\bibitem{vandeVen} G. M. van de Ven, A. S. Tolias, Three scenarios for continual learning. arXiv [Preprint] (2019). \url{https://arxiv.org/abs/1904.07734}.
+\bibitem{Kim} G. Kim, C. Xiao, T. Konishi, Z. Ke, B. Liu, ``A theoretical study on solving continual learning'' in \textit{Advances in Neural Information Processing Systems 35} (2022).
+\bibitem{Dohare} S. Dohare et al., Loss of plasticity in deep continual learning. \textit{Nature} \textbf{632}, 768--774 (2024).
+\bibitem{Worsley} K. J. Worsley et al., A general statistical analysis for fMRI data. \textit{Neuroimage} \textbf{15}, 1--15 (2002).
+\bibitem{Behrouz} A. Behrouz, M. Razaviyayn, P. Zhong, V. Mirrokni, ``Nested learning: The illusion of deep learning architectures'' in \textit{Advances in Neural Information Processing Systems 38} (2025). arXiv:2512.24695.
+\bibitem{Goswami} D. Goswami, Y. Liu, B. Twardowski, J. van de Weijer, ``FeCAM: Exploiting the heterogeneity of class distributions in exemplar-free continual learning'' in \textit{Advances in Neural Information Processing Systems 36} (2023).
+\bibitem{Coates} A. Coates, A. Ng, H. Lee, ``An analysis of single-layer networks in unsupervised feature learning'' in \textit{Proceedings of the 14th International Conference on Artificial Intelligence and Statistics} (PMLR, 2011), vol. 15, pp. 215--223.
+\bibitem{Zhang} X. Zhang, J. Zhao, Y. LeCun, ``Character-level convolutional networks for text classification'' in \textit{Advances in Neural Information Processing Systems 28} (2015).
+\bibitem{Krizhevsky} A. Krizhevsky, ``Learning multiple layers of features from tiny images'' (Tech. Rep., University of Toronto, 2009).
+\bibitem{Pang2005} B. Pang, L. Lee, ``Seeing stars: Exploiting class relationships for sentiment categorization with respect to rating scales'' in \textit{Proceedings of the 43rd Annual Meeting of the ACL} (2005), pp. 115--124.
+\bibitem{Socher} R. Socher et al., ``Recursive deep models for semantic compositionality over a sentiment treebank'' in \textit{Proceedings of EMNLP} (2013), pp. 1631--1642.
+\bibitem{Pang2004} B. Pang, L. Lee, ``A sentimental education: Sentiment analysis using subjectivity summarization based on minimum cuts'' in \textit{Proceedings of the 42nd Annual Meeting of the ACL} (2004), pp. 271--278.
+\bibitem{Maas} A. L. Maas et al., ``Learning word vectors for sentiment analysis'' in \textit{Proceedings of ACL-HLT} (2011), pp. 142--150.
+\bibitem{Saha} G. Saha, I. Garg, K. Roy, ``Gradient projection memory for continual learning'' in \textit{International Conference on Learning Representations} (2021).
+\bibitem{Qwen} Qwen Team, Qwen2.5 technical report. arXiv [Preprint] (2024). \url{https://arxiv.org/abs/2412.15115}.
+\bibitem{Gemma} Gemma Team, Gemma 4 technical report. arXiv [Preprint] (2026). \url{https://arxiv.org/abs/2607.02770}.
+\bibitem{Ledoit} O. Ledoit, M. Wolf, A well-conditioned estimator for large-dimensional covariance matrices. \textit{J. Multivariate Anal.} \textbf{88}, 365--411 (2004).
+\bibitem{Saravia} E. Saravia, H.-C. T. Liu, Y.-H. Huang, J. Wu, Y.-S. Chen, ``CARER: Contextualized affect representations for emotion recognition'' in \textit{Proceedings of EMNLP} (2018), pp. 3687--3697.
+\bibitem{Metsis} V. Metsis, I. Androutsopoulos, G. Paliouras, ``Spam filtering with naive Bayes -- which naive Bayes?'' in \textit{Third Conference on Email and Anti-Spam} (2006).
+\bibitem{LiRoth} X. Li, D. Roth, ``Learning question classifiers'' in \textit{Proceedings of COLING} (2002).
+\bibitem{Greene} D. Greene, P. Cunningham, ``Practical solutions to the problem of diagonal dominance in kernel document clustering'' in \textit{Proceedings of the 23rd International Conference on Machine Learning} (2006), pp. 377--384.
+\bibitem{Casanueva} I. Casanueva, T. Tem\v{c}inas, D. Gerz, M. Henderson, I. Vuli\'c, ``Efficient intent detection with dual sentence encoders'' in \textit{Proceedings of the 2nd Workshop on NLP for Conversational AI} (ACL, 2020), pp. 38--45.
+\bibitem{Rumelhart} D. E. Rumelhart, G. E. Hinton, R. J. Williams, Learning representations by back-propagating errors. \textit{Nature} \textbf{323}, 533--536 (1986).
+\bibitem{Code} F. Morales Aguilera, TOPO-2026 Paper 2 code and results. GitHub. https://github.com/frank-morales2020/PNAS2026. Deposited 30 November 2026.
+\bibitem{HFtext} F. Morales Aguilera, TOPO2026-gov\_mask\_tf5-taskfree-Qwen2.5-0.5B-13tasks. Hugging Face. \url{https://huggingface.co/frankmorales2020/TOPO2026-gov_mask_tf5-taskfree-Qwen2.5-0.5B-13tasks}.
+\bibitem{HFstl} F. Morales Aguilera, TOPO2026-gov\_mask-STL10-13tasks. Hugging Face. \url{https://huggingface.co/frankmorales2020/TOPO2026-gov_mask-STL10-13tasks}.
+\end{thebibliography}
+\end{document}

@@ -2,6 +2,7 @@
 \usepackage[letterpaper,margin=2cm]{geometry}
 \usepackage{booktabs,float,xcolor,caption,helvet,url,adjustbox}
 \renewcommand{\familydefault}{\sfdefault}
+\renewcommand{\thetable}{S\arabic{table}}
 \captionsetup{labelfont=bf,font=small,justification=raggedright,singlelinecheck=false}
 \sloppy\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
 \begin{document}
@@ -13,19 +14,25 @@ Corresponding author: Frank Morales Aguilera. E-mail: frank.morales@sovereign-ma
 
 \textbf{This PDF file includes:}\par
 Supporting text\par
-Tables S1 to S8\par
+Tables S1 to S23\par
 SI References
 \bigskip
 
 \section*{Supporting Information Text}
 All tables report test results over seeds 123--127 as mean $\pm$ sample SD ($n-1$). Every hyperparameter was chosen on validation under seed offset 999, never on test. ACC is the mean final test accuracy over all tasks; FGT is the mean, over all tasks but the last, of the best earlier accuracy minus the final accuracy; plasticity is the accuracy on each task right after learning it. A seed is certified when last-task accuracy is at least 85 and FGT at most 10. Paired comparisons are two-sided paired $t$-tests over the five seeds, Holm-corrected within each metric and comparison family as stated in each caption.
 
-Every table except S8 is computed directly from the results files in the code repository (\url{https://github.com/frank-morales2020/PNAS2026}): results\_5.1\_stl10\_taskid.json (Table S1), results\_5.2\_text\_taskid\_all.json (S2), results\_tf5\_bench.json (S3), results\_6.2\_text13\_taskfree.json (S4, S6), results\_6.3\_cifar100\_taskfree.json (S5), results\_limit\_shared\_source.json (S6) and results\_topo-text-longstream.json (S7). Table S8 reports the run log of the streaming AG News experiment.
+Every table except S23 is computed directly from the results files in the code repository (\url{https://github.com/frank-morales2020/PNAS2026}): results\_5.1\_stl10\_taskid.json (Tables S1--S3), results\_5.2\_text\_taskid\_all.json (S4--S6), results\_tf5\_bench.json (S7--S9), results\_6.2\_text13\_taskfree.json (S10--S12, S17), results\_6.3\_cifar100\_taskfree.json (S13--S15), results\_limit\_shared\_source.json (S16, S18, S19) and results\_topo-text-longstream.json (S20--S22). Table S23 reports the run log of the streaming AG News experiment.
 
-Table numbering follows the main text: S1--S2 with task identity, S3--S5 without task identity, S6 routing and shared texts, S7 the 30-task stream, S8 the unlabelled 2-task stream. Tables S1--S7 have parts A--D.
+Tables S1--S6 are with task identity (STL-10, then text); S7--S15 without task identity (AG News, 13 text tasks, CIFAR-100); S16--S19 shared texts and routing; S20--S22 the 30-task stream; S23 the unlabelled 2-task stream.
+
+\subsection*{Datasets, backbones and compute}
+Text datasets are downloaded from the Hugging Face Hub by the scripts; the identifiers are: News topic (AG News): \texttt{fancyzhx/ag\_news} (4 classes); Sentiment (SST-2): \texttt{SetFit/sst2} (2 classes); Wikipedia topic (DBpedia-14): \texttt{fancyzhx/dbpedia\_14} (14 classes); Emotion (6): \texttt{dair-ai/emotion}, configuration \texttt{split} (6 classes); Spam (Enron): \texttt{SetFit/enron\_spam} (2 classes); Movie review (IMDB): \texttt{stanfordnlp/imdb} (2 classes); Question type (TREC): \texttt{SetFit/TREC-QC} (6 classes); News topic (BBC): \texttt{SetFit/bbc-news} (5 classes); Subjectivity: \texttt{SetFit/subj} (2 classes); Business review (Yelp): \texttt{fancyzhx/yelp\_polarity} (2 classes); Banking intent (77): \texttt{PolyAI/banking77} (77 classes); Movie review (Rotten Tomatoes): \texttt{cornell-movie-review-data/rotten\_tomatoes} (2 classes); Product review (Amazon): \texttt{fancyzhx/amazon\_polarity} (2 classes). The 2-task AG News benchmarks (Sections 6.1 and 6.5) use \texttt{fancyzhx/ag\_news}; the 30-task stream (Section 6.6) draws class pairs from 12 of the 13 text datasets above (all but Banking77). STL-10 and CIFAR-100 are downloaded through \texttt{torchvision.datasets}.
+
+The text backbone is \texttt{Qwen/Qwen2.5-0.5B}. The image backbone is the Gemma-4-E4B checkpoint \texttt{frankmorales2020/gemma-4-e4b-unesco-optimized}; image features are taken from its hidden states once and cached, and the backbone stays frozen throughout.
+
+The Section 5.2 run (all nine methods, five seeds; Tables S4--S6) used one node with eight NVIDIA A100-SXM4-80GB GPUs, one process per GPU with methods grouped by expected cost, and took 7.1 h of wall-clock time. Methods share no state, so the split changes no result; a smoke test matched a single-process run to every reported digit.
 
 \begin{table}[H]
-\renewcommand{\thetable}{S1A}
 \centering
 \small
 \caption{STL-10, 13 binary tasks, with task identity (Section 5.1): ACC per seed. Balanced accuracy (\%).}\label{tab:S1}
@@ -50,7 +57,6 @@ Fine-tuning (bp, 512) & 88.19 & 86.22 & 85.31 & 84.56 & 88.12 & 86.48 $\pm$ 1.64
 \end{table}
 
 \begin{table}[H]
-\renewcommand{\thetable}{S1B}
 \centering
 \scriptsize
 \caption{STL-10, with task identity: FGT per seed and further metrics (\%).}\label{tab:S1b}
@@ -75,7 +81,6 @@ Fine-tuning (bp, 512) & 10.63 & 12.76 & 13.91 & 14.50 & 10.61 & 12.48 $\pm$ 1.81
 \end{table}
 
 \begin{table}[H]
-\renewcommand{\thetable}{S1C}
 \centering
 \small
 \caption{STL-10, with task identity: paired tests of gov\_mask (auto budget) against each method.}\label{tab:S1c}
@@ -99,7 +104,6 @@ Fine-tuning (bp, 512) & $+$11.88 & 5/0 & $7.4\times10^{-5}$ & $5.9\times10^{-4}$
 \end{table}
 
 \begin{table}[H]
-\renewcommand{\thetable}{S2A}
 \centering
 \small
 \caption{Text, 13 tasks, with task identity (Section 5.2): ACC per seed. Balanced accuracy (\%).}\label{tab:S2}
@@ -124,7 +128,6 @@ Frozen backbone, heads only & 85.48 & 85.86 & 85.78 & 85.66 & 85.65 & 85.69 $\pm
 \end{table}
 
 \begin{table}[H]
-\renewcommand{\thetable}{S2B}
 \centering
 \scriptsize
 \caption{Text, 13 tasks, with task identity (Section 5.2): FGT per seed and further metrics (\%).}\label{tab:S2b}
@@ -148,7 +151,6 @@ gov\_utility & 0.47 & 0.39 & 1.03 & 1.00 & 0.61 & 0.70 $\pm$ 0.30 & 6.60 & 89.78
 \end{table}
 
 \begin{table}[H]
-\renewcommand{\thetable}{S2C}
 \centering
 \scriptsize
 \caption{Text, 13 tasks, with task identity: paired tests of gov\_mask against each method.}\label{tab:S2c}
@@ -172,7 +174,6 @@ Replay & $-$0.09 & 2/3 & 0.82 & 0.82 & $-$2.35 & 0/5 & $6.3\times10^{-4}$ & $1.9
 \end{table}
 
 \begin{table}[H]
-\renewcommand{\thetable}{S3A}
 \centering
 \small
 \caption{AG News, 2 tasks (Section 6.1), without task identity: summary (\%, mean $\pm$ SD over seeds 123--127).}\label{tab:S3}
@@ -193,7 +194,6 @@ HOPE-like (CMS) & 45.86 $\pm$ 1.26 & 96.24 $\pm$ 2.22 & 93.98 $\pm$ 0.33 & 90.04
 \par\smallskip\begin{minipage}{0.95\linewidth}\footnotesize Two tasks of two AG News classes each. EWC $\lambda = 10^4$, SI $\lambda = 10^5$, HOPE-like $C = 8$, routing rule fmaha\_cal, all chosen on validation. Plasticity is the accuracy on each task right after learning it; ACC with task ID scores the same final model with the task given. gov\_mask\_tf5 forgets nothing with the task given (FGT 0.00 in every seed). Certified: last task $\ge$ 85 and FGT $\le$ 10.\end{minipage}
 \end{table}
 \begin{table}[H]
-\renewcommand{\thetable}{S3B}
 \centering
 \small
 \caption{AG News, 2 tasks (Section 6.1), without task identity: gov\_mask\_tf5 per seed.}\label{tab:S3b}
@@ -209,7 +209,6 @@ HOPE-like (CMS) & 45.86 $\pm$ 1.26 & 96.24 $\pm$ 2.22 & 93.98 $\pm$ 0.33 & 90.04
 \end{adjustbox}
 \end{table}
 \begin{table}[H]
-\renewcommand{\thetable}{S3C}
 \centering
 \small
 \caption{AG News, 2 tasks (Section 6.1): paired tests of gov\_mask\_tf5 against each method.}\label{tab:S3c}
@@ -230,7 +229,6 @@ HOPE-like (CMS) & $+$43.61 & 5/0 & $2.0\times10^{-7}$ & $9.8\times10^{-7}$ & $-$
 \end{table}
 
 \begin{table}[H]
-\renewcommand{\thetable}{S4A}
 \centering
 \small
 \caption{Text, 13 tasks, 126 classes (Section 6.2), without task identity: summary (\%, mean $\pm$ SD over seeds 123--127).}\label{tab:S4}
@@ -251,7 +249,6 @@ HOPE-like (CMS) & 21.92 $\pm$ 2.32 & 75.64 $\pm$ 2.29 & 91.74 $\pm$ 0.28 & 92.88
 \par\smallskip\begin{minipage}{0.95\linewidth}\footnotesize Thirteen datasets, 126 classes. EWC $\lambda = 10^3$, SI $\lambda = 10^3$, HOPE-like $C = 8$, routing rule mmaha\_cal+fmaha\_cal, all chosen on validation. Plasticity is the accuracy on each task right after learning it; ACC with task ID scores the same final model with the task given. gov\_mask\_tf5 forgets nothing with the task given (FGT 0.00 in every seed). Certified: last task $\ge$ 85 and FGT $\le$ 10.\end{minipage}
 \end{table}
 \begin{table}[H]
-\renewcommand{\thetable}{S4B}
 \centering
 \small
 \caption{Text, 13 tasks, 126 classes (Section 6.2), without task identity: gov\_mask\_tf5 per seed.}\label{tab:S4b}
@@ -267,7 +264,6 @@ HOPE-like (CMS) & 21.92 $\pm$ 2.32 & 75.64 $\pm$ 2.29 & 91.74 $\pm$ 0.28 & 92.88
 \end{adjustbox}
 \end{table}
 \begin{table}[H]
-\renewcommand{\thetable}{S4C}
 \centering
 \small
 \caption{Text, 13 tasks, 126 classes (Section 6.2): paired tests of gov\_mask\_tf5 against each method.}\label{tab:S4c}
@@ -288,7 +284,6 @@ HOPE-like (CMS) & $+$53.32 & 5/0 & $6.1\times10^{-7}$ & $2.4\times10^{-6}$ & $-$
 \end{table}
 
 \begin{table}[H]
-\renewcommand{\thetable}{S5A}
 \centering
 \small
 \caption{Split CIFAR-100, 10 tasks of 10 classes, without task identity (Section 6.3): summary (\%, mean $\pm$ SD over seeds 123--127).}\label{tab:S5}
@@ -311,7 +306,6 @@ HOPE-like (CMS) & 23.83 $\pm$ 4.50 & 76.39 $\pm$ 6.16 & 92.58 $\pm$ 1.95 & 88.96
 \end{table}
 
 \begin{table}[H]
-\renewcommand{\thetable}{S5B}
 \centering
 \small
 \caption{Split CIFAR-100, without task identity: ACC per seed.}\label{tab:S5b}
@@ -333,7 +327,6 @@ HOPE-like (CMS) & 21.89 & 17.02 & 24.90 & 28.05 & 27.27 & 23.83 $\pm$ 4.50 \\
 \end{table}
 
 \begin{table}[H]
-\renewcommand{\thetable}{S5C}
 \centering
 \small
 \caption{Split CIFAR-100: paired tests of gov\_mask\_tf5 against each method.}\label{tab:S5c}
@@ -355,7 +348,6 @@ HOPE-like (CMS) & $+$57.63 & 5/0 & $8.7\times10^{-6}$ & $3.5\times10^{-5}$ & $-$
 \end{table}
 
 \begin{table}[H]
-\renewcommand{\thetable}{S6A}
 \centering
 \small
 \caption{Texts shared verbatim between text tasks (Section 6.2).}\label{tab:S6}
@@ -384,7 +376,6 @@ Amz $\to$ Yelp & 0.0 & 0.0 & 0 \\
 \end{table}
 
 \begin{table}[H]
-\renewcommand{\thetable}{S6B}
 \centering
 \scriptsize\setlength{\tabcolsep}{2.5pt}
 \caption{Routing confusion of gov\_mask\_tf5 on 13 text tasks (test texts, Section 6.2).}\label{tab:S6b}
@@ -413,7 +404,6 @@ Amz & \textcolor{gray}{0} & 2 & 1 & 5 & 1 & 27 & \textcolor{gray}{0} & \textcolo
 \end{table}
 
 \begin{table}[H]
-\renewcommand{\thetable}{S6C}
 \centering
 \scriptsize\setlength{\tabcolsep}{2.5pt}
 \caption{Joint routing bound 1: logistic regression on the frozen features, trained on all 13 tasks at once.}\label{tab:S6c}
@@ -442,7 +432,6 @@ Amz & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcol
 \end{table}
 
 \begin{table}[H]
-\renewcommand{\thetable}{S6D}
 \centering
 \scriptsize\setlength{\tabcolsep}{2.5pt}
 \caption{Joint routing bound 2: linear SVM on word and character n-grams of the raw text, trained on all 13 tasks at once.}\label{tab:S6d}
@@ -471,7 +460,6 @@ Amz & 7 & 2 & 7 & 2 & 1 & 65 & \textcolor{gray}{0} & \textcolor{gray}{0} & 1 & 1
 \end{table}
 
 \begin{table}[H]
-\renewcommand{\thetable}{S7A}
 \centering
 \scriptsize
 \caption{A stream of 30 binary text tasks (Section 6.6): stability and plasticity (\%, mean $\pm$ SD over seeds 123--127).}\label{tab:S7}
@@ -491,7 +479,6 @@ gov\_mask (boundaries given) & 90.48 $\pm$ 0.36 & 0.00 $\pm$ 0.00 & 88.25 $\pm$ 
 \end{table}
 
 \begin{table}[H]
-\renewcommand{\thetable}{S7B}
 \centering
 \scriptsize
 \caption{30-task stream: paired tests against fine-tuning and CBP.}\label{tab:S7b}
@@ -511,7 +498,6 @@ gov\_mask vs.\ CBP & $-$1.43 & 0/5 & $1.7\times10^{-3}$ & $-$2.54 & 0/5 & $1.7\t
 \end{table}
 
 \begin{table}[H]
-\renewcommand{\thetable}{S7C}
 \centering
 \scriptsize
 \caption{30-task stream: per-seed boundary log of \textit{full}.}\label{tab:S7c}
@@ -532,7 +518,6 @@ Seed & Boundaries found & False alarms & Segments & Units \textit{full} & Units 
 \end{table}
 
 \begin{table}[H]
-\renewcommand{\thetable}{S8}
 \centering
 \scriptsize
 \caption{AG News, 2 tasks, as one unlabelled stream (Section 6.5): removing boundaries, keeping all units and freezing the backbone, one at a time.}\label{tab:S8}
