@@ -70,7 +70,9 @@ Both of our methods forget less than bp and CBP in every seed (Holm p ≤ 0.0033
 | `results_6.3_cifar100_taskfree.json` | Results of Section 6.3: all seven methods, 5 seeds |
 | `results_limit_shared_source.json` | Shared texts and routing bounds (Section 6.2) |
 | `results_topo-text-longstream.json` | Results of Section 6.6 |
-| `pnas_si.pdf`, `pnas_si.tex` | *SI Appendix* of the PNAS version (Tables S1–S8), built from the results files above |
+| `pnas_manuscript.pdf`, `pnas_manuscript.tex` | PNAS version of the paper (5 pages) |
+| `pnas_si.pdf`, `pnas_si.tex` | *SI Appendix* of the PNAS version (Tables S1–S23), built from the results files above |
+| `pnas-new.cls`, `pnasresearcharticle.sty`, `widetext.sty` | PNAS LaTeX class files; build each PDF with two `pdflatex` runs |
 
 ## Scripts
 
