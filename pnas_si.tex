@@ -1,0 +1,559 @@
+\documentclass[10pt]{article}
+\usepackage[letterpaper,margin=2cm]{geometry}
+\usepackage{booktabs,float,xcolor,caption,helvet,url,adjustbox}
+\renewcommand{\familydefault}{\sfdefault}
+\captionsetup{labelfont=bf,font=small,justification=raggedright,singlelinecheck=false}
+\sloppy\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}
+\begin{document}
+{\Large\bfseries Supporting Information for}\par
+{\large Owned units, frozen statistics: Eliminating catastrophic forgetting with and without task identity}\par
+Frank Morales Aguilera\par
+Corresponding author: Frank Morales Aguilera. E-mail: frank.morales@sovereign-machine-lab.ai
+\bigskip
+
+\textbf{This PDF file includes:}\par
+Supporting text\par
+Tables S1 to S8\par
+SI References
+\bigskip
+
+\section*{Supporting Information Text}
+All tables report test results over seeds 123--127 as mean $\pm$ sample SD ($n-1$). Every hyperparameter was chosen on validation under seed offset 999, never on test. ACC is the mean final test accuracy over all tasks; FGT is the mean, over all tasks but the last, of the best earlier accuracy minus the final accuracy; plasticity is the accuracy on each task right after learning it. A seed is certified when last-task accuracy is at least 85 and FGT at most 10. Paired comparisons are two-sided paired $t$-tests over the five seeds, Holm-corrected within each metric and comparison family as stated in each caption.
+
+Every table except S8 is computed directly from the results files in the code repository (\url{https://github.com/frank-morales2020/PNAS2026}): results\_5.1\_stl10\_taskid.json (Table S1), results\_5.2\_text\_taskid\_all.json (S2), results\_tf5\_bench.json (S3), results\_6.2\_text13\_taskfree.json (S4, S6), results\_6.3\_cifar100\_taskfree.json (S5), results\_limit\_shared\_source.json (S6) and results\_topo-text-longstream.json (S7). Table S8 reports the run log of the streaming AG News experiment.
+
+Table numbering follows the main text: S1--S2 with task identity, S3--S5 without task identity, S6 routing and shared texts, S7 the 30-task stream, S8 the unlabelled 2-task stream. Tables S1--S7 have parts A--D.
+
+\begin{table}[H]
+\renewcommand{\thetable}{S1A}
+\centering
+\small
+\caption{STL-10, 13 binary tasks, with task identity (Section 5.1): ACC per seed. Balanced accuracy (\%).}\label{tab:S1}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccc}
+\toprule
+Method & 123 & 124 & 125 & 126 & 127 & Mean $\pm$ SD \\
+\midrule
+\textbf{gov\_mask} (auto budget, width 128) & 98.50 & 98.33 & 98.35 & 98.27 & 98.33 & 98.36 $\pm$ 0.09 \\
+PackNet & 98.48 & 98.17 & 98.39 & 98.14 & 98.31 & 98.30 $\pm$ 0.14 \\
+gov\_mask (width 512) & 97.93 & 98.15 & 98.29 & 98.14 & 98.30 & 98.16 $\pm$ 0.15 \\
+CLNP & 98.20 & 98.16 & 97.83 & 98.10 & 98.29 & 98.12 $\pm$ 0.17 \\
+gov\_utility (512) & 96.63 & 97.69 & 96.15 & 96.73 & 97.17 & 96.88 $\pm$ 0.58 \\
+Replay & 96.46 & 96.95 & 96.62 & 96.70 & 96.21 & 96.59 $\pm$ 0.27 \\
+EWC (512) & 94.28 & 93.75 & 93.87 & 95.01 & 93.69 & 94.12 $\pm$ 0.55 \\
+SI (512) & 93.39 & 89.87 & 91.39 & 94.29 & 92.93 & 92.37 $\pm$ 1.75 \\
+Fine-tuning (bp, 512) & 88.19 & 86.22 & 85.31 & 84.56 & 88.12 & 86.48 $\pm$ 1.64 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\par\smallskip\begin{minipage}{0.95\linewidth}\footnotesize Frozen Gemma-4-E4B features (2,560-d); trained methods change units of a residual adapter. Width is the adapter width; gov\_mask (auto budget) uses the width and per-task budgets chosen on validation.\end{minipage}
+\end{table}
+
+\begin{table}[H]
+\renewcommand{\thetable}{S1B}
+\centering
+\scriptsize
+\caption{STL-10, with task identity: FGT per seed and further metrics (\%).}\label{tab:S1b}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccccccccccc}
+\toprule
+Method & 123 & 124 & 125 & 126 & 127 & FGT & Largest change & Plasticity & Last task & Eff.\ rank & Cert. \\
+\midrule
+\textbf{gov\_mask} (auto budget, width 128) & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 $\pm$ 0.00 & 0.0 & 98.36 $\pm$ 0.09 & 98.71 $\pm$ 0.18 & 65.42 $\pm$ 1.74 & 5/5 \\
+PackNet & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 $\pm$ 0.00 & 0.0 & 98.30 $\pm$ 0.14 & 98.75 $\pm$ 0.37 & 267.67 $\pm$ 3.85 & 5/5 \\
+gov\_mask (width 512) & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 $\pm$ 0.00 & 0.0 & 98.16 $\pm$ 0.15 & 98.75 $\pm$ 0.14 & 190.00 $\pm$ 9.06 & 5/5 \\
+CLNP & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 $\pm$ 0.00 & 0.0 & 98.12 $\pm$ 0.17 & 98.41 $\pm$ 0.24 & 206.64 $\pm$ 7.54 & 5/5 \\
+gov\_utility (512) & 1.21 & 0.42 & 1.42 & 0.64 & 0.32 & 0.80 $\pm$ 0.49 & 11.7 & 97.28 $\pm$ 0.30 & 98.55 $\pm$ 0.49 & 206.80 $\pm$ 9.52 & 5/5 \\
+Replay & 1.65 & 1.10 & 1.65 & 1.39 & 1.68 & 1.49 $\pm$ 0.25 & 23.6 & 97.89 $\pm$ 0.12 & 98.83 $\pm$ 0.10 & 273.99 $\pm$ 3.81 & 5/5 \\
+EWC (512) & 3.95 & 4.42 & 4.43 & 3.37 & 4.29 & 4.09 $\pm$ 0.45 & 39.5 & 97.74 $\pm$ 0.23 & 98.91 $\pm$ 0.23 & 247.43 $\pm$ 3.96 & 5/5 \\
+SI (512) & 4.93 & 8.67 & 6.95 & 3.96 & 5.33 & 5.97 $\pm$ 1.86 & 52.1 & 97.65 $\pm$ 0.08 & 98.46 $\pm$ 0.53 & 250.55 $\pm$ 9.25 & 5/5 \\
+Fine-tuning (bp, 512) & 10.63 & 12.76 & 13.91 & 14.50 & 10.61 & 12.48 $\pm$ 1.81 & 57.1 & 97.89 $\pm$ 0.07 & 98.72 $\pm$ 0.28 & 270.94 $\pm$ 7.52 & 0/5 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\par\smallskip\begin{minipage}{0.95\linewidth}\footnotesize FGT per seed in the first five columns. ``Largest change'' is the largest drop of any earlier task's accuracy at any point of the stream, over all seeds and accuracy matrices. Effective rank is the diagnostic of Dohare et al.\ (2024). Certified: last task $\ge$ 85 and FGT $\le$ 10.\end{minipage}
+\end{table}
+
+\begin{table}[H]
+\renewcommand{\thetable}{S1C}
+\centering
+\small
+\caption{STL-10, with task identity: paired tests of gov\_mask (auto budget) against each method.}\label{tab:S1c}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccccc}
+\toprule
+vs. & $\Delta$ ACC & +/$-$ & $p$ & Holm & $\Delta$ FGT & +/$-$ & $p$ & Holm \\
+\midrule
+PackNet & $+$0.06 & 4/1 & 0.18 & 0.24 & 0.00 & 0/0 & 1 & 1 \\
+gov\_mask (width 512) & $+$0.19 & 5/0 & 0.12 & 0.24 & 0.00 & 0/0 & 1 & 1 \\
+CLNP & $+$0.24 & 5/0 & 0.041 & 0.12 & 0.00 & 0/0 & 1 & 1 \\
+gov\_utility (512) & $+$1.48 & 5/0 & $5.5\times10^{-3}$ & 0.022 & $-$0.80 & 0/5 & 0.022 & 0.086 \\
+Replay & $+$1.77 & 5/0 & $2.2\times10^{-4}$ & $1.3\times10^{-3}$ & $-$1.49 & 0/5 & $1.8\times10^{-4}$ & $1.1\times10^{-3}$ \\
+EWC (512) & $+$4.24 & 5/0 & $7.7\times10^{-5}$ & $5.9\times10^{-4}$ & $-$4.09 & 0/5 & $3.5\times10^{-5}$ & $2.8\times10^{-4}$ \\
+SI (512) & $+$5.98 & 5/0 & $1.6\times10^{-3}$ & $7.8\times10^{-3}$ & $-$5.97 & 0/5 & $2.0\times10^{-3}$ & $9.9\times10^{-3}$ \\
+Fine-tuning (bp, 512) & $+$11.88 & 5/0 & $7.4\times10^{-5}$ & $5.9\times10^{-4}$ & $-$12.48 & 0/5 & $1.0\times10^{-4}$ & $7.2\times10^{-4}$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\par\smallskip\begin{minipage}{0.95\linewidth}\footnotesize $\Delta$ is gov\_mask (auto budget) minus the other method; +/$-$ counts the seeds in which gov\_mask is higher/lower. Paired $t$-tests over seeds 123--127, Holm-corrected over the eight methods within each metric. Where both methods have FGT exactly 0 in every seed, $p$ = 1.\end{minipage}
+\end{table}
+
+\begin{table}[H]
+\renewcommand{\thetable}{S2A}
+\centering
+\small
+\caption{Text, 13 tasks, with task identity (Section 5.2): ACC per seed. Balanced accuracy (\%).}\label{tab:S2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccc}
+\toprule
+Method & 123 & 124 & 125 & 126 & 127 & Mean $\pm$ SD \\
+\midrule
+\textbf{gov\_mask} & 90.02 & 89.49 & 89.31 & 89.55 & 89.82 & 89.64 $\pm$ 0.28 \\
+PackNet & 90.72 & 91.06 & 90.68 & 90.87 & 90.63 & 90.79 $\pm$ 0.17 \\
+CLNP & 89.07 & 88.15 & 87.67 & 89.12 & 89.01 & 88.60 $\pm$ 0.66 \\
+Replay & 88.99 & 89.04 & 90.30 & 89.89 & 90.42 & 89.73 $\pm$ 0.68 \\
+CBP & 89.91 & 90.19 & 90.79 & 90.40 & 90.03 & 90.26 $\pm$ 0.35 \\
+Fine-tuning (bp) & 90.16 & 90.00 & 89.40 & 89.36 & 89.71 & 89.73 $\pm$ 0.35 \\
+cbp\_gov & 89.66 & 89.19 & 90.56 & 90.08 & 88.72 & 89.64 $\pm$ 0.72 \\
+gov\_utility & 89.76 & 89.86 & 89.39 & 89.00 & 89.70 & 89.54 $\pm$ 0.35 \\
+Frozen backbone, heads only & 85.48 & 85.86 & 85.78 & 85.66 & 85.65 & 85.69 $\pm$ 0.14 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\par\smallskip\begin{minipage}{0.95\linewidth}\footnotesize Frozen Qwen2.5-0.5B; trained methods change MLP units of the last 4 blocks. All nine methods come from one run (results\_5.2\_text\_taskid\_all.json). gov\_utility uses $\lambda = 10^4$, chosen on validation from $10^2$--$10^6$. gov\_mask uses 352 of 4,864 MLP units per layer.\end{minipage}
+\end{table}
+
+\begin{table}[H]
+\renewcommand{\thetable}{S2B}
+\centering
+\scriptsize
+\caption{Text, 13 tasks, with task identity (Section 5.2): FGT per seed and further metrics (\%).}\label{tab:S2b}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccccccccccc}
+\toprule
+Method & 123 & 124 & 125 & 126 & 127 & FGT & Max FGT & Plasticity & Last task & Eff.\ rank & Cert. \\
+\midrule
+\textbf{gov\_mask} & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 $\pm$ 0.00 & 0.00 & 89.64 $\pm$ 0.28 & 89.56 $\pm$ 0.52 & 321.42 $\pm$ 6.71 & 5/5 \\
+PackNet & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 $\pm$ 0.00 & 0.00 & 90.79 $\pm$ 0.17 & 92.04 $\pm$ 0.97 & 351.14 $\pm$ 3.22 & 5/5 \\
+CLNP & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 & 0.00 $\pm$ 0.00 & 0.00 & 88.60 $\pm$ 0.66 & 89.25 $\pm$ 0.98 & 314.72 $\pm$ 6.24 & 5/5 \\
+Replay & 2.60 & 3.18 & 1.95 & 2.13 & 1.90 & 2.35 $\pm$ 0.54 & 19.78 & 91.57 $\pm$ 0.34 & 94.14 $\pm$ 0.12 & 331.14 $\pm$ 7.10 & 5/5 \\
+CBP & 2.04 & 2.09 & 1.36 & 1.54 & 2.39 & 1.88 $\pm$ 0.42 & 15.74 & 91.63 $\pm$ 0.12 & 93.96 $\pm$ 0.43 & 328.36 $\pm$ 22.91 & 5/5 \\
+Fine-tuning (bp) & 1.75 & 2.19 & 2.87 & 2.68 & 2.74 & 2.45 $\pm$ 0.47 & 18.14 & 91.55 $\pm$ 0.21 & 93.58 $\pm$ 0.49 & 340.97 $\pm$ 5.67 & 5/5 \\
+cbp\_gov & 1.71 & 2.76 & 1.47 & 1.31 & 2.95 & 2.04 $\pm$ 0.76 & 17.23 & 91.03 $\pm$ 0.26 & 93.22 $\pm$ 0.61 & 324.24 $\pm$ 20.57 & 5/5 \\
+gov\_utility & 0.47 & 0.39 & 1.03 & 1.00 & 0.61 & 0.70 $\pm$ 0.30 & 6.60 & 89.78 $\pm$ 0.16 & 91.37 $\pm$ 0.38 & 318.66 $\pm$ 9.62 & 5/5 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\par\smallskip\begin{minipage}{0.95\linewidth}\footnotesize FGT per seed in the first five columns. Max FGT is the largest forgetting of any task in any seed. Plasticity is the accuracy on each task right after learning it; last task is the final accuracy on task 13. Certified: last task $\ge$ 85 and FGT $\le$ 10.\end{minipage}
+\end{table}
+
+\begin{table}[H]
+\renewcommand{\thetable}{S2C}
+\centering
+\scriptsize
+\caption{Text, 13 tasks, with task identity: paired tests of gov\_mask against each method.}\label{tab:S2c}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccccccccc}
+\toprule
+vs. & $\Delta$ ACC & +/$-$ & $p$ & Holm & $\Delta$ FGT & +/$-$ & $p$ & Holm & $\Delta$ Plast. & +/$-$ & $p$ & Holm \\
+\midrule
+Fine-tuning (bp) & $-$0.09 & 2/3 & 0.50 & 1 & $-$2.45 & 0/5 & $3.1\times10^{-4}$ & $1.2\times10^{-3}$ & $-$1.91 & 0/5 & $3.3\times10^{-4}$ & $9.9\times10^{-4}$ \\
+CBP & $-$0.63 & 1/4 & 0.084 & 0.34 & $-$1.88 & 0/5 & $5.7\times10^{-4}$ & $1.7\times10^{-3}$ & $-$2.00 & 0/5 & $1.5\times10^{-4}$ & $6.0\times10^{-4}$ \\
+gov\_utility & $+$0.10 & 3/2 & 0.57 & 1 & $-$0.70 & 0/5 & $6.3\times10^{-3}$ & $7.7\times10^{-3}$ & $-$0.14 & 2/3 & 0.37 & 0.37 \\
+cbp\_gov & $-$0.00 & 3/2 & 0.99 & 1 & $-$2.04 & 0/5 & $3.9\times10^{-3}$ & $7.7\times10^{-3}$ & $-$1.39 & 0/5 & $3.5\times10^{-3}$ & $7.0\times10^{-3}$ \\
+\midrule
+PackNet & $-$1.15 & 0/5 & $2.4\times10^{-3}$ & $7.3\times10^{-3}$ & 0.00 & 0/0 & 1 & 1 & $-$1.15 & 0/5 & $2.4\times10^{-3}$ & $4.8\times10^{-3}$ \\
+CLNP & $+$1.03 & 5/0 & $7.9\times10^{-3}$ & 0.016 & 0.00 & 0/0 & 1 & 1 & $+$1.03 & 5/0 & $7.9\times10^{-3}$ & $7.9\times10^{-3}$ \\
+Replay & $-$0.09 & 2/3 & 0.82 & 0.82 & $-$2.35 & 0/5 & $6.3\times10^{-4}$ & $1.9\times10^{-3}$ & $-$1.93 & 0/5 & $1.2\times10^{-3}$ & $3.6\times10^{-3}$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\par\smallskip\begin{minipage}{0.95\linewidth}\footnotesize $\Delta$ is gov\_mask minus the other method, in points; +/$-$ counts the seeds in which gov\_mask is higher/lower. Paired $t$-tests over seeds 123--127. Holm correction within each metric and each block: the four trained baselines (upper block) and the three methods of the second table of Section 5.2 (lower block). PackNet minus CLNP on ACC: $+$2.19, $p$ = $2.3\times10^{-3}$.\end{minipage}
+\end{table}
+
+\begin{table}[H]
+\renewcommand{\thetable}{S3A}
+\centering
+\small
+\caption{AG News, 2 tasks (Section 6.1), without task identity: summary (\%, mean $\pm$ SD over seeds 123--127).}\label{tab:S3}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccc}
+\toprule
+Method & ACC & FGT & Plasticity & Last task & ACC with task ID & Cert. \\
+\midrule
+\textbf{gov\_mask\_tf5} & 89.47 $\pm$ 0.35 & 6.46 $\pm$ 0.09 & 92.70 $\pm$ 0.37 & 87.96 $\pm$ 0.62 & 93.79 $\pm$ 0.36 & 5/5 \\
+Replay & 81.63 $\pm$ 4.80 & 22.34 $\pm$ 6.51 & 92.80 $\pm$ 1.62 & 87.86 $\pm$ 3.11 & 92.11 $\pm$ 2.25 & 0/5 \\
+SI & 61.45 $\pm$ 10.01 & 64.70 $\pm$ 18.81 & 93.80 $\pm$ 0.63 & 89.86 $\pm$ 1.28 & 90.36 $\pm$ 3.29 & 0/5 \\
+EWC & 47.78 $\pm$ 3.03 & 92.48 $\pm$ 5.99 & 94.02 $\pm$ 0.51 & 90.30 $\pm$ 0.94 & 89.51 $\pm$ 3.98 & 0/5 \\
+Fine-tuning (bp) & 46.08 $\pm$ 2.40 & 95.12 $\pm$ 4.07 & 93.64 $\pm$ 0.92 & 89.54 $\pm$ 1.84 & 80.22 $\pm$ 2.02 & 0/5 \\
+HOPE-like (CMS) & 45.86 $\pm$ 1.26 & 96.24 $\pm$ 2.22 & 93.98 $\pm$ 0.33 & 90.04 $\pm$ 0.80 & 81.64 $\pm$ 4.91 & 0/5 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\par\smallskip\begin{minipage}{0.95\linewidth}\footnotesize Two tasks of two AG News classes each. EWC $\lambda = 10^4$, SI $\lambda = 10^5$, HOPE-like $C = 8$, routing rule fmaha\_cal, all chosen on validation. Plasticity is the accuracy on each task right after learning it; ACC with task ID scores the same final model with the task given. gov\_mask\_tf5 forgets nothing with the task given (FGT 0.00 in every seed). Certified: last task $\ge$ 85 and FGT $\le$ 10.\end{minipage}
+\end{table}
+\begin{table}[H]
+\renewcommand{\thetable}{S3B}
+\centering
+\small
+\caption{AG News, 2 tasks (Section 6.1), without task identity: gov\_mask\_tf5 per seed.}\label{tab:S3b}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccccc}
+\toprule
+ & 123 & 124 & 125 & 126 & 127 \\
+\midrule
+\textbf{gov\_mask\_tf5} ACC & 89.50 & 89.90 & 89.70 & 89.10 & 89.15 \\
+\textbf{gov\_mask\_tf5} FGT & 6.50 & 6.50 & 6.50 & 6.50 & 6.30 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+\begin{table}[H]
+\renewcommand{\thetable}{S3C}
+\centering
+\small
+\caption{AG News, 2 tasks (Section 6.1): paired tests of gov\_mask\_tf5 against each method.}\label{tab:S3c}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccccc}
+\toprule
+vs. & $\Delta$ ACC & +/$-$ & $p$ & Holm & $\Delta$ FGT & +/$-$ & $p$ & Holm \\
+\midrule
+Replay & $+$7.84 & 5/0 & 0.026 & 0.026 & $-$15.88 & 0/5 & $5.4\times10^{-3}$ & $5.4\times10^{-3}$ \\
+SI & $+$28.02 & 5/0 & $3.3\times10^{-3}$ & $6.7\times10^{-3}$ & $-$58.24 & 0/5 & $2.3\times10^{-3}$ & $4.5\times10^{-3}$ \\
+EWC & $+$41.69 & 5/0 & $8.8\times10^{-6}$ & $2.6\times10^{-5}$ & $-$86.02 & 0/5 & $5.7\times10^{-6}$ & $1.7\times10^{-5}$ \\
+Fine-tuning (bp) & $+$43.39 & 5/0 & $3.1\times10^{-6}$ & $1.2\times10^{-5}$ & $-$88.66 & 0/5 & $1.1\times10^{-6}$ & $4.3\times10^{-6}$ \\
+HOPE-like (CMS) & $+$43.61 & 5/0 & $2.0\times10^{-7}$ & $9.8\times10^{-7}$ & $-$89.78 & 0/5 & $9.7\times10^{-8}$ & $4.8\times10^{-7}$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\par\smallskip\begin{minipage}{0.95\linewidth}\footnotesize $\Delta$ is gov\_mask\_tf5 minus the other method; +/$-$ counts seeds with gov\_mask\_tf5 higher/lower. Holm correction over the five methods within each metric. Largest raw $p$: 0.026.\end{minipage}
+\end{table}
+
+\begin{table}[H]
+\renewcommand{\thetable}{S4A}
+\centering
+\small
+\caption{Text, 13 tasks, 126 classes (Section 6.2), without task identity: summary (\%, mean $\pm$ SD over seeds 123--127).}\label{tab:S4}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccc}
+\toprule
+Method & ACC & FGT & Plasticity & Last task & ACC with task ID & Cert. \\
+\midrule
+\textbf{gov\_mask\_tf5} & 75.23 $\pm$ 0.26 & 6.67 $\pm$ 0.02 & 81.39 $\pm$ 0.27 & 88.16 $\pm$ 0.49 & 90.12 $\pm$ 0.32 & 5/5 \\
+Replay & 71.62 $\pm$ 1.77 & 21.96 $\pm$ 2.08 & 91.80 $\pm$ 0.21 & 93.14 $\pm$ 0.36 & 91.04 $\pm$ 0.39 & 0/5 \\
+SI & 20.87 $\pm$ 5.54 & 77.26 $\pm$ 5.87 & 92.18 $\pm$ 0.37 & 93.60 $\pm$ 0.37 & 87.91 $\pm$ 1.66 & 0/5 \\
+EWC & 22.69 $\pm$ 3.20 & 75.33 $\pm$ 3.57 & 92.21 $\pm$ 0.23 & 93.18 $\pm$ 0.50 & 89.56 $\pm$ 1.01 & 0/5 \\
+Fine-tuning (bp) & 23.38 $\pm$ 1.07 & 74.61 $\pm$ 1.21 & 92.26 $\pm$ 0.19 & 93.38 $\pm$ 0.44 & 89.09 $\pm$ 0.82 & 0/5 \\
+HOPE-like (CMS) & 21.92 $\pm$ 2.32 & 75.64 $\pm$ 2.29 & 91.74 $\pm$ 0.28 & 92.88 $\pm$ 0.68 & 87.03 $\pm$ 1.28 & 0/5 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\par\smallskip\begin{minipage}{0.95\linewidth}\footnotesize Thirteen datasets, 126 classes. EWC $\lambda = 10^3$, SI $\lambda = 10^3$, HOPE-like $C = 8$, routing rule mmaha\_cal+fmaha\_cal, all chosen on validation. Plasticity is the accuracy on each task right after learning it; ACC with task ID scores the same final model with the task given. gov\_mask\_tf5 forgets nothing with the task given (FGT 0.00 in every seed). Certified: last task $\ge$ 85 and FGT $\le$ 10.\end{minipage}
+\end{table}
+\begin{table}[H]
+\renewcommand{\thetable}{S4B}
+\centering
+\small
+\caption{Text, 13 tasks, 126 classes (Section 6.2), without task identity: gov\_mask\_tf5 per seed.}\label{tab:S4b}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccccc}
+\toprule
+ & 123 & 124 & 125 & 126 & 127 \\
+\midrule
+\textbf{gov\_mask\_tf5} ACC & 75.12 & 74.93 & 75.53 & 75.11 & 75.47 \\
+\textbf{gov\_mask\_tf5} FGT & 6.64 & 6.68 & 6.71 & 6.67 & 6.67 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+\begin{table}[H]
+\renewcommand{\thetable}{S4C}
+\centering
+\small
+\caption{Text, 13 tasks, 126 classes (Section 6.2): paired tests of gov\_mask\_tf5 against each method.}\label{tab:S4c}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccccc}
+\toprule
+vs. & $\Delta$ ACC & +/$-$ & $p$ & Holm & $\Delta$ FGT & +/$-$ & $p$ & Holm \\
+\midrule
+Replay & $+$3.61 & 5/0 & $9.1\times10^{-3}$ & $9.1\times10^{-3}$ & $-$15.29 & 0/5 & $8.0\times10^{-5}$ & $8.0\times10^{-5}$ \\
+SI & $+$54.36 & 5/0 & $2.3\times10^{-5}$ & $4.6\times10^{-5}$ & $-$70.58 & 0/5 & $1.1\times10^{-5}$ & $2.3\times10^{-5}$ \\
+EWC & $+$52.54 & 5/0 & $2.8\times10^{-6}$ & $8.5\times10^{-6}$ & $-$68.65 & 0/5 & $1.8\times10^{-6}$ & $5.3\times10^{-6}$ \\
+Fine-tuning (bp) & $+$51.85 & 5/0 & $4.2\times10^{-8}$ & $2.1\times10^{-7}$ & $-$67.94 & 0/5 & $2.5\times10^{-8}$ & $1.2\times10^{-7}$ \\
+HOPE-like (CMS) & $+$53.32 & 5/0 & $6.1\times10^{-7}$ & $2.4\times10^{-6}$ & $-$68.97 & 0/5 & $2.9\times10^{-7}$ & $1.2\times10^{-6}$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\par\smallskip\begin{minipage}{0.95\linewidth}\footnotesize $\Delta$ is gov\_mask\_tf5 minus the other method; +/$-$ counts seeds with gov\_mask\_tf5 higher/lower. Holm correction over the five methods within each metric. Largest raw $p$: $9.1\times10^{-3}$.\end{minipage}
+\end{table}
+
+\begin{table}[H]
+\renewcommand{\thetable}{S5A}
+\centering
+\small
+\caption{Split CIFAR-100, 10 tasks of 10 classes, without task identity (Section 6.3): summary (\%, mean $\pm$ SD over seeds 123--127).}\label{tab:S5}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccc}
+\toprule
+Method & ACC & FGT & Plasticity & Last task & ACC with task ID & Cert. \\
+\midrule
+\textbf{gov\_mask\_tf5} & 81.45 $\pm$ 0.07 & 6.90 $\pm$ 0.10 & 87.66 $\pm$ 0.10 & 78.64 $\pm$ 0.27 & 96.22 $\pm$ 0.16 & 0/5 \\
+FeCAM ($\gamma = 4$) & 81.19 $\pm$ 0.00 & 6.42 $\pm$ 0.00 & 86.97 $\pm$ 0.00 & 78.30 $\pm$ 0.00 & 95.60 $\pm$ 0.00 & 0/5 \\
+Replay & 55.78 $\pm$ 1.05 & 42.79 $\pm$ 1.15 & 94.29 $\pm$ 0.13 & 94.70 $\pm$ 0.47 & 87.69 $\pm$ 0.79 & 0/5 \\
+EWC & 46.86 $\pm$ 5.91 & 6.33 $\pm$ 2.08 & 51.76 $\pm$ 8.14 & 25.60 $\pm$ 9.69 & 94.34 $\pm$ 0.28 & 0/5 \\
+SI & 35.39 $\pm$ 10.33 & 3.47 $\pm$ 3.94 & 37.05 $\pm$ 14.46 & 22.18 $\pm$ 12.00 & 93.30 $\pm$ 1.09 & 0/5 \\
+Fine-tuning (bp) & 26.86 $\pm$ 3.43 & 71.69 $\pm$ 6.25 & 91.37 $\pm$ 2.79 & 82.26 $\pm$ 11.82 & 84.15 $\pm$ 1.79 & 0/5 \\
+HOPE-like (CMS) & 23.83 $\pm$ 4.50 & 76.39 $\pm$ 6.16 & 92.58 $\pm$ 1.95 & 88.96 $\pm$ 7.75 & 79.71 $\pm$ 3.06 & 0/5 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\par\smallskip\begin{minipage}{0.95\linewidth}\footnotesize Frozen Gemma-4-E4B vision-tower features (768-d). EWC $\lambda = 10^5$, SI $\lambda = 10^5$, HOPE-like $C = 2$, FeCAM $\gamma = 4$, and the routing rule of gov\_mask\_tf5 (a vote of three FeCAM-style rules with the top-2 decision of Section 3.3), all chosen on validation. FeCAM needs no training, so it does not vary across seeds. Certified: last task $\ge$ 85 and FGT $\le$ 10. Routing of the last two tasks: 78--80\% of their test images reach their own task; the most frequent confusions are T09$\to$T07, T08$\to$T05 and T09$\to$T04 (about 40 images each).\end{minipage}
+\end{table}
+
+\begin{table}[H]
+\renewcommand{\thetable}{S5B}
+\centering
+\small
+\caption{Split CIFAR-100, without task identity: ACC per seed.}\label{tab:S5b}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccc}
+\toprule
+Method & 123 & 124 & 125 & 126 & 127 & Mean $\pm$ SD \\
+\midrule
+\textbf{gov\_mask\_tf5} & 81.55 & 81.38 & 81.41 & 81.45 & 81.48 & 81.45 $\pm$ 0.07 \\
+FeCAM ($\gamma = 4$) & 81.19 & 81.19 & 81.19 & 81.19 & 81.19 & 81.19 $\pm$ 0.00 \\
+Replay & 56.46 & 55.87 & 53.94 & 56.25 & 56.38 & 55.78 $\pm$ 1.05 \\
+EWC & 36.70 & 49.38 & 47.14 & 51.75 & 49.32 & 46.86 $\pm$ 5.91 \\
+SI & 21.68 & 39.27 & 28.58 & 48.13 & 39.30 & 35.39 $\pm$ 10.33 \\
+Fine-tuning (bp) & 30.48 & 24.14 & 29.05 & 22.39 & 28.22 & 26.86 $\pm$ 3.43 \\
+HOPE-like (CMS) & 21.89 & 17.02 & 24.90 & 28.05 & 27.27 & 23.83 $\pm$ 4.50 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[H]
+\renewcommand{\thetable}{S5C}
+\centering
+\small
+\caption{Split CIFAR-100: paired tests of gov\_mask\_tf5 against each method.}\label{tab:S5c}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccccc}
+\toprule
+vs. & $\Delta$ ACC & +/$-$ & $p$ & Holm & $\Delta$ FGT & +/$-$ & $p$ & Holm \\
+\midrule
+FeCAM ($\gamma = 4$) & $+$0.26 & 5/0 & $8.5\times10^{-4}$ & $1.2\times10^{-3}$ & $+$0.48 & 5/0 & $4.3\times10^{-4}$ & $1.3\times10^{-3}$ \\
+Replay & $+$25.67 & 5/0 & $5.9\times10^{-7}$ & $3.6\times10^{-6}$ & $-$35.89 & 0/5 & $2.4\times10^{-7}$ & $1.5\times10^{-6}$ \\
+EWC & $+$34.60 & 5/0 & $2.0\times10^{-4}$ & $6.1\times10^{-4}$ & $+$0.57 & 2/3 & 0.57 & 0.57 \\
+SI & $+$46.06 & 5/0 & $5.8\times10^{-4}$ & $1.2\times10^{-3}$ & $+$3.43 & 4/1 & 0.12 & 0.24 \\
+Fine-tuning (bp) & $+$54.60 & 5/0 & $3.6\times10^{-6}$ & $1.8\times10^{-5}$ & $-$64.79 & 0/5 & $2.0\times10^{-5}$ & $7.9\times10^{-5}$ \\
+HOPE-like (CMS) & $+$57.63 & 5/0 & $8.7\times10^{-6}$ & $3.5\times10^{-5}$ & $-$69.49 & 0/5 & $1.5\times10^{-5}$ & $7.3\times10^{-5}$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\par\smallskip\begin{minipage}{0.95\linewidth}\footnotesize $\Delta$ is gov\_mask\_tf5 minus the other method; Holm correction over the six methods within each metric. EWC and SI are not significantly different from gov\_mask\_tf5 on FGT, but reach it with last-task accuracy of 22--26.\end{minipage}
+\end{table}
+
+\begin{table}[H]
+\renewcommand{\thetable}{S6A}
+\centering
+\small
+\caption{Texts shared verbatim between text tasks (Section 6.2).}\label{tab:S6}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+\toprule
+Task $\to$ other task & Exact (\%) & Contained in other (\%) & Other's texts inside \\
+\midrule
+SST-2 $\to$ Subj & 15.8 & 19.0 & 158 \\
+SST-2 $\to$ RT & 39.4 & 46.7 & 393 \\
+Subj $\to$ SST-2 & 15.2 & 15.2 & 195 \\
+Subj $\to$ RT & 17.6 & 17.6 & 176 \\
+RT $\to$ SST-2 & 40.9 & 40.2 & 515 \\
+RT $\to$ Subj & 18.6 & 18.6 & 186 \\
+\midrule
+IMDB $\to$ Yelp & 0.0 & 0.0 & 0 \\
+IMDB $\to$ Amz & 0.0 & 0.0 & 0 \\
+Yelp $\to$ IMDB & 0.0 & 0.0 & 0 \\
+Yelp $\to$ Amz & 0.0 & 0.0 & 0 \\
+Amz $\to$ IMDB & 0.0 & 0.0 & 0 \\
+Amz $\to$ Yelp & 0.0 & 0.0 & 0 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\par\smallskip\begin{minipage}{0.95\linewidth}\footnotesize Percent of the first task's test texts that appear verbatim (ignoring case and tokenization) in the other task's data, or contained in one of its texts; last column: number of the other task's texts found inside the first task's test texts. Upper block: the three movie-review and subjectivity tasks (SST-2, Subjectivity, Rotten Tomatoes). Lower block: control, the three long-review tasks (IMDB, Yelp, Amazon).\end{minipage}
+\end{table}
+
+\begin{table}[H]
+\renewcommand{\thetable}{S6B}
+\centering
+\scriptsize\setlength{\tabcolsep}{2.5pt}
+\caption{Routing confusion of gov\_mask\_tf5 on 13 text tasks (test texts, Section 6.2).}\label{tab:S6b}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrrrrrrrrrrrr}
+\toprule
+True $\downarrow$ / routed $\to$ & AG & SST-2 & DBp & Emo & Spam & IMDB & TREC & BBC & Subj & Yelp & Bank & RT & Amz & Own \% \\
+\midrule
+AG & \textbf{990} & \textcolor{gray}{0} & 1 & \textcolor{gray}{0} & 2 & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & 1 & \textcolor{gray}{0} & \textcolor{gray}{0} & 6 & 99.0 \\
+SST-2 & \textcolor{gray}{0} & \textbf{446} & \textcolor{gray}{0} & 3 & 1 & \textcolor{gray}{0} & 1 & \textcolor{gray}{0} & 287 & \textcolor{gray}{0} & \textcolor{gray}{0} & 260 & 2 & 44.6 \\
+DBp & 2 & \textcolor{gray}{0} & \textbf{995} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & 3 & 99.5 \\
+Emo & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textbf{997} & 2 & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & 1 & 99.7 \\
+Spam & \textcolor{gray}{0} & 7 & \textcolor{gray}{0} & 3 & \textbf{982} & \textcolor{gray}{0} & \textcolor{gray}{0} & 1 & 3 & 1 & \textcolor{gray}{0} & 1 & 2 & 98.2 \\
+IMDB & 1 & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textbf{783} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & 2 & \textcolor{gray}{0} & \textcolor{gray}{0} & 214 & 78.3 \\
+TREC & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textbf{500} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & 100.0 \\
+BBC & 1 & \textcolor{gray}{0} & \textcolor{gray}{0} & 1 & 4 & 1 & \textcolor{gray}{0} & \textbf{982} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & 11 & 98.2 \\
+Subj & \textcolor{gray}{0} & 271 & \textcolor{gray}{0} & 2 & 2 & \textcolor{gray}{0} & 4 & \textcolor{gray}{0} & \textbf{597} & 1 & \textcolor{gray}{0} & 121 & 2 & 59.7 \\
+Yelp & \textcolor{gray}{0} & 6 & \textcolor{gray}{0} & 2 & 1 & 1 & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textbf{918} & 1 & 1 & 70 & 91.8 \\
+Bank & \textcolor{gray}{0} & 1 & \textcolor{gray}{0} & 1 & \textcolor{gray}{0} & \textcolor{gray}{0} & 3 & \textcolor{gray}{0} & \textcolor{gray}{0} & 3 & \textbf{990} & \textcolor{gray}{0} & 2 & 99.0 \\
+RT & \textcolor{gray}{0} & 544 & \textcolor{gray}{0} & 5 & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & 338 & \textcolor{gray}{0} & \textcolor{gray}{0} & \textbf{113} & \textcolor{gray}{0} & 11.3 \\
+Amz & \textcolor{gray}{0} & 2 & 1 & 5 & 1 & 27 & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & 2 & \textcolor{gray}{0} & 1 & \textbf{961} & 96.1 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\par\smallskip\begin{minipage}{0.95\linewidth}\footnotesize Rows: true task; columns: task the text is routed to; diagonal in bold. Routing is identical in all five seeds. Tasks in stream order: AG = News topic (AG News); SST-2 = Sentiment (SST-2); DBp = Wikipedia topic (DBpedia-14); Emo = Emotion (6); Spam = Spam (Enron); IMDB = Movie review (IMDB); TREC = Question type (TREC); BBC = News topic (BBC); Subj = Subjectivity; Yelp = Business review (Yelp); Bank = Banking intent (77); RT = Movie review (Rotten Tomatoes); Amz = Product review (Amazon).\end{minipage}
+\end{table}
+
+\begin{table}[H]
+\renewcommand{\thetable}{S6C}
+\centering
+\scriptsize\setlength{\tabcolsep}{2.5pt}
+\caption{Joint routing bound 1: logistic regression on the frozen features, trained on all 13 tasks at once.}\label{tab:S6c}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrrrrrrrrrrrr}
+\toprule
+True $\downarrow$ / routed $\to$ & AG & SST-2 & DBp & Emo & Spam & IMDB & TREC & BBC & Subj & Yelp & Bank & RT & Amz & Own \% \\
+\midrule
+AG & \textbf{994} & \textcolor{gray}{0} & 1 & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & 5 & 99.4 \\
+SST-2 & \textcolor{gray}{0} & \textbf{556} & \textcolor{gray}{0} & 1 & 1 & 1 & 1 & \textcolor{gray}{0} & 221 & 1 & 1 & 217 & \textcolor{gray}{0} & 55.6 \\
+DBp & \textcolor{gray}{0} & \textcolor{gray}{0} & \textbf{999} & \textcolor{gray}{0} & \textcolor{gray}{0} & 1 & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & 99.9 \\
+Emo & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textbf{997} & 2 & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & 1 & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & 99.7 \\
+Spam & \textcolor{gray}{0} & 2 & \textcolor{gray}{0} & 2 & \textbf{992} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & 1 & 1 & 1 & \textcolor{gray}{0} & 1 & 99.2 \\
+IMDB & 1 & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textbf{960} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & 2 & \textcolor{gray}{0} & \textcolor{gray}{0} & 37 & 96.0 \\
+TREC & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textbf{500} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & 100.0 \\
+BBC & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textbf{1000} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & 100.0 \\
+Subj & \textcolor{gray}{0} & 247 & 1 & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textbf{638} & \textcolor{gray}{0} & \textcolor{gray}{0} & 113 & 1 & 63.8 \\
+Yelp & \textcolor{gray}{0} & 1 & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & 3 & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textbf{989} & \textcolor{gray}{0} & 1 & 6 & 98.9 \\
+Bank & \textcolor{gray}{0} & 1 & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & 1 & \textcolor{gray}{0} & \textcolor{gray}{0} & 1 & \textbf{997} & \textcolor{gray}{0} & \textcolor{gray}{0} & 99.7 \\
+RT & \textcolor{gray}{0} & 391 & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & 145 & \textcolor{gray}{0} & \textcolor{gray}{0} & \textbf{464} & \textcolor{gray}{0} & 46.4 \\
+Amz & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & 47 & \textcolor{gray}{0} & \textcolor{gray}{0} & 1 & 8 & \textcolor{gray}{0} & \textcolor{gray}{0} & \textbf{944} & 94.4 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\par\smallskip\begin{minipage}{0.95\linewidth}\footnotesize Weight decay 0.0001. Mean own-task routing 88.7\%; three movie-review tasks 55.5\%.\end{minipage}
+\end{table}
+
+\begin{table}[H]
+\renewcommand{\thetable}{S6D}
+\centering
+\scriptsize\setlength{\tabcolsep}{2.5pt}
+\caption{Joint routing bound 2: linear SVM on word and character n-grams of the raw text, trained on all 13 tasks at once.}\label{tab:S6d}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrrrrrrrrrrrr}
+\toprule
+True $\downarrow$ / routed $\to$ & AG & SST-2 & DBp & Emo & Spam & IMDB & TREC & BBC & Subj & Yelp & Bank & RT & Amz & Own \% \\
+\midrule
+AG & \textbf{986} & \textcolor{gray}{0} & 4 & 1 & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & 1 & 2 & 1 & 1 & 4 & 98.6 \\
+SST-2 & \textcolor{gray}{0} & \textbf{422} & \textcolor{gray}{0} & 8 & \textcolor{gray}{0} & 1 & 2 & \textcolor{gray}{0} & 179 & 1 & \textcolor{gray}{0} & 385 & 2 & 42.2 \\
+DBp & 4 & \textcolor{gray}{0} & \textbf{995} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & 1 & 99.5 \\
+Emo & 1 & 1 & \textcolor{gray}{0} & \textbf{994} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & 2 & \textcolor{gray}{0} & 1 & \textcolor{gray}{0} & 1 & 99.4 \\
+Spam & 3 & 1 & \textcolor{gray}{0} & 1 & \textbf{993} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & 1 & 1 & \textcolor{gray}{0} & 99.3 \\
+IMDB & 1 & \textcolor{gray}{0} & 2 & \textcolor{gray}{0} & \textcolor{gray}{0} & \textbf{962} & \textcolor{gray}{0} & \textcolor{gray}{0} & 2 & 2 & \textcolor{gray}{0} & 3 & 28 & 96.2 \\
+TREC & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textbf{500} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & 100.0 \\
+BBC & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textbf{1000} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & 100.0 \\
+Subj & 2 & 237 & \textcolor{gray}{0} & 6 & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textbf{567} & \textcolor{gray}{0} & \textcolor{gray}{0} & 187 & 1 & 56.7 \\
+Yelp & 4 & 3 & \textcolor{gray}{0} & 1 & \textcolor{gray}{0} & 1 & \textcolor{gray}{0} & \textcolor{gray}{0} & 1 & \textbf{967} & 3 & 2 & 18 & 96.7 \\
+Bank & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & 4 & \textcolor{gray}{0} & \textcolor{gray}{0} & \textcolor{gray}{0} & \textbf{993} & \textcolor{gray}{0} & 3 & 99.3 \\
+RT & \textcolor{gray}{0} & 341 & \textcolor{gray}{0} & 12 & 1 & \textcolor{gray}{0} & 2 & \textcolor{gray}{0} & 108 & \textcolor{gray}{0} & \textcolor{gray}{0} & \textbf{535} & 1 & 53.5 \\
+Amz & 7 & 2 & 7 & 2 & 1 & 65 & \textcolor{gray}{0} & \textcolor{gray}{0} & 1 & 10 & 1 & 3 & \textbf{901} & 90.1 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\par\smallskip\begin{minipage}{0.95\linewidth}\footnotesize $C$ = 0.1. Mean own-task routing 87.0\%; three movie-review tasks 51.4\%.\end{minipage}
+\end{table}
+
+\begin{table}[H]
+\renewcommand{\thetable}{S7A}
+\centering
+\scriptsize
+\caption{A stream of 30 binary text tasks (Section 6.6): stability and plasticity (\%, mean $\pm$ SD over seeds 123--127).}\label{tab:S7}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccccc}
+\toprule
+Method & ACC (task ID) & FGT (task ID) & New task 1--10 & New task 21--30 & Certified (of 30) & ACC (no task ID) & FGT (no task ID) & Units / layer \\
+\midrule
+Fine-tuning (bp) & 91.18 $\pm$ 0.93 & 3.44 $\pm$ 0.74 & 89.71 $\pm$ 0.61 & 95.32 $\pm$ 1.34 & 25.40 $\pm$ 1.14 & --- & --- & --- \\
+CBP & 91.91 $\pm$ 0.67 & 2.54 $\pm$ 0.75 & 89.73 $\pm$ 1.18 & 95.26 $\pm$ 1.62 & 25.00 $\pm$ 1.22 & --- & --- & --- \\
+gov\_mask (boundaries given) & 90.48 $\pm$ 0.36 & 0.00 $\pm$ 0.00 & 88.25 $\pm$ 1.22 & 91.66 $\pm$ 1.57 & 21.60 $\pm$ 0.55 & 68.81 $\pm$ 2.12 & 2.81 $\pm$ 0.54 & 729.60 $\pm$ 128.80 \\
+\textit{full} (boundaries detected) & 89.60 $\pm$ 1.53 & 0.03 $\pm$ 0.01 & 84.20 $\pm$ 4.84 & 92.52 $\pm$ 1.04 & 21.40 $\pm$ 1.52 & 68.29 $\pm$ 2.33 & 2.82 $\pm$ 0.89 & 357.40 $\pm$ 343.28 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\par\smallskip\begin{minipage}{0.95\linewidth}\footnotesize New task: accuracy on the task just learned, mean over stream positions 1--10 or 21--30. Certified: positions with new-task accuracy $\ge$ 85 and FGT so far $\le$ 10. Units per layer owned at the end, of 4,864. gov\_mask is given the boundaries; \textit{full} detects them, releases unneeded units and lets the attention layers learn under gradient projection memory.\end{minipage}
+\end{table}
+
+\begin{table}[H]
+\renewcommand{\thetable}{S7B}
+\centering
+\scriptsize
+\caption{30-task stream: paired tests against fine-tuning and CBP.}\label{tab:S7b}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccccccccc}
+\toprule
+Comparison & $\Delta$ ACC & +/$-$ & Holm & $\Delta$ FGT & +/$-$ & Holm & $\Delta$ New 21--30 & +/$-$ & Holm & $\Delta$ Cert. & +/$-$ & Holm \\
+\midrule
+gov\_mask vs.\ Fine-tuning (bp) & $-$0.70 & 1/4 & 0.070 & $-$3.44 & 0/5 & $9.7\times10^{-4}$ & $-$3.66 & 0/5 & $5.0\times10^{-4}$ & $-$3.80 & 0/5 & $1.1\times10^{-3}$ \\
+gov\_mask vs.\ CBP & $-$1.43 & 0/5 & $1.7\times10^{-3}$ & $-$2.54 & 0/5 & $1.7\times10^{-3}$ & $-$3.60 & 0/5 & $1.7\times10^{-3}$ & $-$3.40 & 0/5 & $2.6\times10^{-3}$ \\
+\textit{full} vs.\ Fine-tuning (bp) & $-$1.58 & 1/4 & 0.18 & $-$3.41 & 0/5 & $9.5\times10^{-4}$ & $-$2.80 & 0/5 & $3.0\times10^{-3}$ & $-$4.00 & 0/5 & $6.4\times10^{-3}$ \\
+\textit{full} vs.\ CBP & $-$2.31 & 1/4 & 0.12 & $-$2.51 & 0/5 & $1.6\times10^{-3}$ & $-$2.75 & 0/5 & $3.0\times10^{-3}$ & $-$3.60 & 0/5 & 0.021 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\par\smallskip\begin{minipage}{0.95\linewidth}\footnotesize $\Delta$: first method minus second. Holm correction over the two baselines within each metric and each of gov\_mask and \textit{full}.\end{minipage}
+\end{table}
+
+\begin{table}[H]
+\renewcommand{\thetable}{S7C}
+\centering
+\scriptsize
+\caption{30-task stream: per-seed boundary log of \textit{full}.}\label{tab:S7c}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccccc}
+\toprule
+Seed & Boundaries found & False alarms & Segments & Units \textit{full} & Units gov\_mask & FGT \textit{full} & ACC no ID \textit{full} & ACC no ID gov\_mask \\
+\midrule
+123 & 28/29 & 0 & 29 & 284 & 864 & 0.02 & 69.04 & 71.09 \\
+124 & 28/29 & 0 & 29 & 146 & 672 & 0.03 & 71.29 & 70.87 \\
+125 & 29/29 & 0 & 30 & 196 & 576 & 0.02 & 65.93 & 68.32 \\
+126 & 29/29 & 0 & 29 & 196 & 672 & 0.04 & 65.91 & 67.57 \\
+127 & 29/29 & 0 & 30 & 965 & 864 & 0.05 & 69.27 & 66.21 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\par\smallskip\begin{minipage}{0.95\linewidth}\footnotesize Detector threshold $z$ = 12, chosen on validation. Over five seeds the detector found 143 of 145 boundaries with no false alarm. The two missed boundaries (seeds 123 and 124) are between tasks built from the same movie-review source, so Subjectivity was learned in the segment of the task before it. In seed 126, a boundary found one batch late let Amazon pass as a return of Yelp, and it was never learned (33.5).\end{minipage}
+\end{table}
+
+\begin{table}[H]
+\renewcommand{\thetable}{S8}
+\centering
+\scriptsize
+\caption{AG News, 2 tasks, as one unlabelled stream (Section 6.5): removing boundaries, keeping all units and freezing the backbone, one at a time.}\label{tab:S8}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccccccc}
+\toprule
+Version & ACC & FGT & Last task & ACC with task ID & FGT with task ID & Units / layer & Cert. \\
+\midrule
+oracle (boundaries given) & 87.19 $\pm$ 1.22 & 10.52 $\pm$ 1.60 & 87.46 $\pm$ 1.19 & 93.31 $\pm$ 0.68 & 0.00 & 41.6 $\pm$ 21.5 & 1/5 \\
+stream (+ detection) & 87.19 $\pm$ 1.22 & 10.52 $\pm$ 1.60 & 87.46 $\pm$ 1.19 & 93.31 $\pm$ 0.68 & 0.00 & 41.6 $\pm$ 21.5 & 1/5 \\
+stream\_release (+ release) & 87.21 $\pm$ 1.39 & 10.42 $\pm$ 1.44 & 87.56 $\pm$ 1.80 & 93.30 $\pm$ 0.94 & 0.00 & 19.0 $\pm$ 19.7 & 1/5 \\
+full (+ adapting attention) & 87.58 $\pm$ 0.68 & 10.62 $\pm$ 1.59 & 88.14 $\pm$ 0.63 & 93.71 $\pm$ 0.45 & 0.00 & 14.6 $\pm$ 12.0 & 1/5 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\par\smallskip\begin{minipage}{0.95\linewidth}\footnotesize Mean $\pm$ SD over seeds 123--127. Detector threshold $z$ = 6 and routing rule fmaha\_cal, chosen on validation. The detector placed both segments exactly in all 15 runs that use it. Paired against the oracle (stream / stream\_release / full): ACC $+$0.00 / $+$0.02 / $+$0.39; FGT $+$0.00 / $-$0.10 / $+$0.10; last task $+$0.00 / $+$0.10 / $+$0.68; every Holm-adjusted $p \ge$ 0.98. Units held fell from 41.6 to 19.0 and 14.6 per layer (lower in 4 of 5 and 5 of 5 seeds; Holm $p$ = 0.45 and 0.27). FGT with task ID is 0.00 in all 20 runs, including those in which the attention layers kept learning.\end{minipage}
+\end{table}
+
+\section*{SI References}
+\small
+1. S. Dohare, J. F. Hernandez-Garcia, Q. Lan, P. Rahman, A. R. Mahmood, R. S. Sutton, Loss of plasticity in deep continual learning. \textit{Nature} \textbf{632}, 768--774 (2024).
+
+2. G. Saha, I. Garg, K. Roy, Gradient projection memory for continual learning. \textit{International Conference on Learning Representations} (2021).
+\end{document}
