@@ -1784,7 +1784,7 @@ gm.predict(["The central bank raised interest rates."], task="A")
 # ============================================================================
 def mean_sd(rs, key):
     v = np.array([r[key] for r in rs], dtype=float)
-    return f"{v.mean():6.2f}±{v.std():5.2f}"
+    return f"{v.mean():6.2f}±{v.std(ddof=1) if len(v) > 1 else 0.0:5.2f}"
 
 
 def launch_parallel(n):
@@ -1801,7 +1801,7 @@ def launch_parallel(n):
         d = os.path.join(SAVE_DIR, f"part_{i}")
         os.makedirs(d, exist_ok=True)
         env = dict(os.environ, CUDA_VISIBLE_DEVICES=str(i), TOPO_METHODS=",".join(g), TOPO_SAVE_DIR=d,
-                   TOPO_CHILD="1", TOPO_GPUS="0", TOPO_MERGE="")
+                   TOPO_CHILD="1", TOPO_GPUS="0", TOPO_MERGE="", PYTHONUNBUFFERED="1")   # live logs
         log = open(os.path.join(d, "log.txt"), "a")
         procs.append((subprocess.Popen([sys.executable, os.path.abspath(sys.argv[0])], env=env, stdout=log,
                                        stderr=subprocess.STDOUT), g, d, log))
