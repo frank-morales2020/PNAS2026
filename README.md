@@ -22,7 +22,7 @@ Sovereign Machine Laboratory (SOMALA), Montreal, Canada · [sovereign-machine-la
 | STL-10, 13 tasks | PackNet | 98.30 ± 0.14 | 0.00 |
 | STL-10, 13 tasks | CLNP | 98.12 ± 0.17 | 0.00 |
 | Text, 13 datasets | gov_mask | 89.64 ± 0.28 | 0.00 |
-| Text, 13 datasets | PackNet | 90.79 ± 0.18 | 0.00 |
+| Text, 13 datasets | PackNet | 90.79 ± 0.17 | 0.00 |
 | Text, 13 datasets | CLNP | 88.60 ± 0.66 | 0.00 |
 | Text, 13 datasets | Replay (stores data) | 89.73 ± 0.68 | 2.35 ± 0.54 |
 
@@ -70,6 +70,7 @@ Both of our methods forget less than bp and CBP in every seed (Holm p ≤ 0.0033
 | `results_6.3_cifar100_taskfree.json` | Results of Section 6.3: all seven methods, 5 seeds |
 | `results_limit_shared_source.json` | Shared texts and routing bounds (Section 6.2) |
 | `results_topo-text-longstream.json` | Results of Section 6.6 |
+| `pnas_si.pdf`, `pnas_si.tex` | *SI Appendix* of the PNAS version (Tables S1–S8), built from the results files above |
 
 ## Scripts
 
